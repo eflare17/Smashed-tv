@@ -162,6 +162,30 @@ func arrive_spot() -> Array:
 	var face := SkLunaPark.xf(town)               # (its front looks along its +z: you look the other way, at it)
 	return [global_transform * (face * Vector3(0.0, 0.05, START_BACK)), face.basis.get_euler().y]
 
+## Stood where you arrive, looking at Mr Moon, the rain told you have just turned up and the park's picture due to be
+## warmed up next frame. The tail of go(), and called on its own by go_or_arrive().
+func arrive() -> void:
+	var s := arrive_spot()
+	_put(s[0], s[1], 0.0)
+	rain.arrived()
+	_prewarm_due = true                        # (next frame, once whoever sent you here has stood you where they want)
+
+## Travelling to one of the park's modes (the phone's St Kilda, Kill 1 2 come, Invasion): there if you are not there
+## yet, and otherwise back to the spot you arrive at.
+##
+## Why this is not just go(): go() returns at once when you are already in St Kilda, and it has to -- it is what
+## remembers where you were standing in the arena so home() can put you back, and dozens of callers (the tests
+## especially) call it again without meaning "start again", so running its body twice would overwrite the way home
+## with wherever you happen to be in the park. But the phone picking another mode from inside the park then did
+## nothing at all but fade to black and back: measured, picking Invasion while stood inside the Carousel left you
+## inside the Carousel with the invasion starting around you. The mode change wants the arrival, not the whole
+## arrival-and-remember-the-arena, so that is what it asks for.
+func go_or_arrive() -> void:
+	if active:
+		arrive()
+	else:
+		go()
+
 ## Off to St Kilda: the arena waits.
 func go() -> void:
 	if active:
@@ -187,11 +211,8 @@ func go() -> void:
 	sun.visible = true
 	_help_text = arena.help.text
 	arena.help.text = "P phone (travel home)   shoot the buildings   WASD walk   mouse look   Shift run   Space jump   V view   N night   K rain   1-5 weapons   Esc mouse"
-	var s := arrive_spot()
-	_put(s[0], s[1], 0.0)
-	rain.arrived()
 	VoxelBody.wall_at = breaks.solid           # (bodies knocked flying bounce off the buildings)
-	_prewarm_due = true                        # (next frame, once whoever sent you here has stood you where they want)
+	arrive()
 
 ## Home to the arena, where you were.
 func home() -> void:

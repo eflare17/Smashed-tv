@@ -178,17 +178,21 @@ func travel(id: String) -> void:
 	if arena.demolition and id != "demolition":
 		arena.demolition.home()
 	match id:
+		# the park's three modes. go_or_arrive(), not go(): go() does nothing at all when you are already in St
+		# Kilda, so picking another mode from inside the park used to fade to black and leave you exactly where you
+		# stood (once, inside the Carousel, with the invasion starting around you). Standing you at the arrival spot
+		# also has to happen before the mode starts, because the invasion keeps its enemies 12 m clear of you.
 		"stkilda":
 			if stkilda.active:
 				stkilda.game.stop()
 				stkilda.invasion.stop()
-			stkilda.go()
+			stkilda.go_or_arrive()
 		"kill12":
-			stkilda.go()
+			stkilda.go_or_arrive()
 			stkilda.invasion.stop()
 			stkilda.game.start()
 		"invasion":
-			stkilda.go()
+			stkilda.go_or_arrive()
 			stkilda.invasion.start()
 		"range":
 			stkilda.home()
