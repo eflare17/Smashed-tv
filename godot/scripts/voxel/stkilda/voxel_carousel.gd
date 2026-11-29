@@ -48,6 +48,7 @@ static func dress(carousel: Node3D) -> void:
 		c.free()
 	_ride(spin)
 	_horses(spin)
+	_solid(carousel)            # (after _open, which sweeps the building's piers away: see _solid)
 
 ## Its building off: the piers, arches, band and roof (and the piers' collision), the fence kept (the building's mesh
 ## cut down to its black iron).
@@ -78,6 +79,55 @@ static func _open(carousel: Node3D) -> void:
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mi.name = "Fence"
 	mi.mesh = out
+
+const SOLID := "RideSolid"           # the node the ride's collision hangs under (_solid)
+
+## What you cannot walk through. SkLunaRides built the Carousel as a building you only ever saw from outside, so the
+## only collision it ever had was its piers and its black iron fence -- the ride inside has never had any. Here the
+## building is taken away (_open) and the fence is kept with the gateway in the middle of each side, so the ride is
+## something you walk right up to, and measured (?carousel, then hold W) you walked straight through it: in through a
+## gateway, through the platform's edge at ground level, through the middle column -- 0.18 m from its centre, the
+## screen full of the mirrors' stripes -- and out the far side, stopped only by the fence behind it, 13.6 m out.
+##
+## So the ride gets the shape it looks like it has. Two upright cylinders:
+##   - the platform, the ground up to its top (FLOOR), EDGE out: you stop at its rim, as you would at any waist-high
+##     stage, and Space still gets you up onto it;
+##   - the middle column, the platform's top to the ceiling, MID out.
+## Both are round the ride's own axis, so they look the same at every angle and do not have to turn with it -- which
+## is why they hang off the carousel and NOT off the Spinner. A StaticBody3D turned by its parent carries nothing
+## standing on it and would only shove whatever it touched, each frame, from a standing start.
+##
+## Under a node of their own, the way the fence's are, so that _open()'s sweep (every StaticBody3D directly under the
+## carousel: the demolished building's piers) can never take them with it, whatever order things run in.
+##
+## The horses are left alone deliberately. They ride up and down as they go round, and the only honest collision for
+## one is a shape that moves with it, which at that speed shoves anything it touches off the platform or down through
+## it. You can still walk through a horse; what you can no longer do is walk through the ride.
+static func _solid(carousel: Node3D) -> void:
+	var old := carousel.get_node_or_null(SOLID)
+	if old:                                  # (dressed twice: the old shapes go, so they are never doubled up)
+		carousel.remove_child(old)
+		old.free()
+	var n := Node3D.new()
+	n.name = SOLID
+	carousel.add_child(n)
+	_cylinder(n, EDGE, FLOOR, FLOOR / 2.0)                                   # the platform
+	_cylinder(n, MID, CEILING - FLOOR, (CEILING + FLOOR) / 2.0)              # the middle column
+
+## One upright cylinder of collision, `tall` high with its middle at `y`, on the world layer like the rest of the
+## park's solid things (SkLunaRides._solid): a shot stops at it and you walk into it, and it looks for nothing itself.
+static func _cylinder(n: Node3D, r: float, tall: float, y: float) -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = SkData.LAYER_WORLD
+	b.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = r
+	sh.height = tall
+	cs.shape = sh
+	cs.position = Vector3(0, y, 0)
+	b.add_child(cs)
+	n.add_child(b)
 
 ## The ride (all of it turning with the Spinner).
 static func _ride(spin: Node3D) -> void:
