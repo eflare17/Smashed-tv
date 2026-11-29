@@ -151,6 +151,7 @@ sweep_test|script|--save=@save@
 sweep_weapons_test|script|--save=@save@
 sweep_yard_test|script|--save=@save@
 touch_test|script|--nosave
+travel_test|script|--nosave
 upgrades_test|script|--save=@save@
 waves_test|script|--waves
 "
