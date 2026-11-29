@@ -92,6 +92,23 @@ func setup(a: VoxelArena, sk: VoxelStKilda) -> void:
 func is_open() -> bool:
 	return _open or _going
 
+## The tests' way to stand in for the web build on a PC: a GDExtension cannot be unloaded once it is loaded, so there
+## is no other way to check that the Dig Site really is greyed out, and really cannot move you, where it does not
+## exist. Nothing in the game sets it.
+static var pretend_no_digsite := false
+
+## Why a place can't be gone to at all here, as a line short enough to sit under its name on the phone; "" if it can.
+## A place with a reason is greyed out, and travel() turns it down as well.
+##
+## The Dig Site: it needs the mine_sim module, which the web export does not have, so there is no Dig Site in the
+## browser game at all (dig_site.go() makes the same test). It was offered there all the same -- picking it faded to
+## black, ran stkilda.home() and only then flashed "The Dig Site is in the PC version only", by which time, if you had
+## been in Luna Park, you were standing back in the arena for nothing.
+func why_not(id: String) -> String:
+	if id == "digsite" and (pretend_no_digsite or not ClassDB.class_exists("DigSiteGrid")):
+		return "PC version only"
+	return ""
+
 func open() -> void:
 	_open = true
 	get_node("Phone").visible = true
@@ -109,16 +126,18 @@ func open() -> void:
 	var coop: bool = arena.net != null and arena.net.role != ""
 	for id in _buttons:
 		var b: Button = _buttons[id]
-		b.disabled = id == here or (coop and not COOP_PLACES.has(id))
+		var no := why_not(id)
+		b.disabled = id == here or no != "" or (coop and not COOP_PLACES.has(id))
 		var sub: Label = b.get_node("Sub")
-		sub.text = "You're here" if id == here else String(PLACES.filter(func(pl: Array) -> bool: return pl[0] == id)[0][2])
+		sub.text = "You're here" if id == here else (no if no != "" else String(PLACES.filter(func(pl: Array) -> bool: return pl[0] == id)[0][2]))
 		if id == "kill12" and stkilda.game and stkilda.game.over:
 			sub.text = "Play again (best %d kills)" % stkilda.game.best_kills
 		if id == "invasion" and stkilda.invasion and stkilda.invasion.over:
 			sub.text = "Play again (best %s)" % VoxelParkGame._clock(stkilda.invasion.best_time)
 		if id == "demolition" and arena.demolition and arena.demolition.best_score > 0 and id != here:
 			sub.text = "Flatten the block (best %d blocks)" % arena.demolition.best_score
-	_note.text = "With a mate: Home and the Dig Site (you both go)." if coop else ""
+	# (and not "and the Dig Site" where there is no Dig Site to go to: the browser game)
+	_note.text = ("With a mate: Home" + ("" if why_not("digsite") != "" else " and the Dig Site") + " (you both go)." ) if coop else ""
 	var t := Time.get_time_dict_from_system()
 	_clock.text = "%d:%02d" % [t.hour, t.minute]
 	VoxelTouch.grab(false)
@@ -155,6 +174,13 @@ func _unhandled_input(e: InputEvent) -> void:
 func travel(id: String) -> void:
 	if _going:
 		return
+	var no := why_not(id)
+	if no != "":
+		# Greyed out on the phone, so a click or a number key never gets here: this is for a caller of its own, and
+		# the point of it is that NOTHING moves. The old path went home from Luna Park first and said so afterwards.
+		arena.say("%s: %s" % [String(PLACES.filter(func(pl: Array) -> bool: return pl[0] == id)[0][1]), no], 2.5)
+		close()
+		return
 	if COOP_PLACES.has(id) and arena.digsite and arena.digsite._linked():
 		close()
 		arena.digsite.travel(id == "digsite")     # (with a mate: the host takes you both)
@@ -178,17 +204,21 @@ func travel(id: String) -> void:
 	if arena.demolition and id != "demolition":
 		arena.demolition.home()
 	match id:
+		# the park's three modes. go_or_arrive(), not go(): go() does nothing at all when you are already in St
+		# Kilda, so picking another mode from inside the park used to fade to black and leave you exactly where you
+		# stood (once, inside the Carousel, with the invasion starting around you). Standing you at the arrival spot
+		# also has to happen before the mode starts, because the invasion keeps its enemies 12 m clear of you.
 		"stkilda":
 			if stkilda.active:
 				stkilda.game.stop()
 				stkilda.invasion.stop()
-			stkilda.go()
+			stkilda.go_or_arrive()
 		"kill12":
-			stkilda.go()
+			stkilda.go_or_arrive()
 			stkilda.invasion.stop()
 			stkilda.game.start()
 		"invasion":
-			stkilda.go()
+			stkilda.go_or_arrive()
 			stkilda.invasion.start()
 		"range":
 			stkilda.home()

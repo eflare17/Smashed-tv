@@ -48,6 +48,11 @@ var _debris_bound := INF
 var _help_text := ""
 var _hud: Label
 var _signs: Array = []           # Label3D a lane
+## Set by go(), done the frame after: the range's shaders compiled behind a cover before you can look around, the same
+## cover St Kilda has had since 25 Nov (VoxelArena.prewarm_view says why it is needed, and does nothing on a renderer
+## that compiles up front). The frame after, not inside go(), so that a caller that stands you somewhere else first --
+## a test -- gets the view it is going to leave you looking at warmed up, not this one.
+var _prewarm_due := false
 
 func setup(a: VoxelArena) -> void:
 	arena = a
@@ -166,6 +171,7 @@ func go() -> void:
 	_hud.visible = true
 	lane = -1
 	to_lane(5)                               # (the pistol's first)
+	_prewarm_due = true
 
 func home() -> void:
 	if not active:
@@ -227,6 +233,9 @@ func _clear() -> void:
 	arena.debris.clear_near(spot(maxi(lane, 0)) + Vector3(0, 0, -LONG * 0.5), LONG, 100000)
 
 func _process(dt: float) -> void:
+	if _prewarm_due:
+		_prewarm_due = false
+		arena.prewarm_view("Gun range")
 	# the lane you're on
 	var p := arena.player.global_position
 	var i := clampi(floori((p.x - AT.x) / LANE), 0, STOPS.size() - 1)

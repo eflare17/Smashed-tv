@@ -99,8 +99,14 @@ var _kick := 0.0
 var _opts := {}
 var _t := 0.0
 var _stat_t := 0.0
-var _worst_dt := 0.0            # ?stats: the worst frame in the second being reported
-var _dts := PackedFloat32Array()        # ?stats: that second's frames (for p99)
+var _worst_dt := 0.0            # ?stats: the worst frame in the second being reported (real seconds: _real_dt)
+var _dts := PackedFloat32Array()        # ?stats: that second's frames, real seconds (for p99)
+var _rt_us := 0                 # the wall clock at the last _process (microseconds; 0: no frame measured yet)
+## How many times anything has asked for the picture to be warmed up: start-up, and once more for each place you
+## travel to that has its own first sight of things (St Kilda, Demolition, the gun range). Counted whether or not
+## this renderer actually needs the warming, because headless and Forward+ do not and a test still has to be able to
+## see that the call was made.
+var prewarm_asked := 0
 ## ?stats: how even the view's movement actually is, which is the thing a shudder at a good frame rate is made of.
 ## Each frame the camera's turn is measured twice -- what the game asked for (look_yaw, after the frame's touches are
 ## folded in) and what the renderer will actually draw (get_global_transform_interpolated(), which is the interpolated
@@ -1647,6 +1653,7 @@ func prewarm_wanted() -> bool:
 ## its own, so they don't watch the view whip around. `label`: what the cover says ("" to use the loading screen
 ## that's already up).
 func prewarm_view(label: String) -> void:
+	prewarm_asked += 1          # (counted before the early-out, so a test can see the call on a renderer that needs none)
 	if cam == null or _prewarming or not prewarm_wanted():
 		return
 	_prewarming = true
@@ -2362,16 +2369,19 @@ static func _out_of_box(p: Vector3, c: Vector3, hx: float, hz: float) -> Vector3
 	return p
 
 func _process(dt: float) -> void:
+	var rdt := _real_dt()       # how long the frame REALLY took: never use _process's dt to measure (see _real_dt)
 	if touch:
 		touch.flush()           # (a frame with no physics tick in it: the touches still land before the camera)
 	_rb_tick(dt)                # (a settings change that has to build characters again: a slice of it, never the lot)
 	_t += dt
 	if _opts.has("secs") or _opts.has("swordtest") or _opts.has("meleetest") or _opts.has("weaponshots"):
-		_frames.append(dt)          # (only the test runs' summary reads them, _finish: not kept for a whole game)
+		if rdt > 0.0:
+			_frames.append(rdt)     # (only the test runs' summary reads them, _finish: not kept for a whole game)
 	if _opts.has("stats"):
-		_stat_t += dt
-		_worst_dt = maxf(_worst_dt, dt)
-		_dts.append(dt)
+		_stat_t += rdt              # real seconds, so a stat line really is one second's worth
+		if rdt > 0.0:
+			_worst_dt = maxf(_worst_dt, rdt)
+			_dts.append(rdt)
 		if _stat_t >= 1.0:
 			_stat_t = 0.0
 			_hud_text()
@@ -2434,7 +2444,7 @@ func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_camera(dt)
 	if _opts.has("stats"):
-		_even_step(dt)          # (right after the camera is placed: that is the transform this frame draws)
+		_even_step(rdt)         # (right after the camera is placed: that is the transform this frame draws)
 	var t1 := Time.get_ticks_usec()
 	_shoot(dt)
 	if _opts.has("meleetest"):
@@ -2919,6 +2929,30 @@ func _hud_text() -> void:
 		"everything" if VoxelParkDirt.detail_m <= 0.0 else "%d m" % int(VoxelParkDirt.detail_m),
 		("%d %s" % [loadout.current + 1, loadout.slot().name]) + ("  (brush %.1f m)" % vacuum.brush_r if loadout.id() == "vacuum" else ""), _k(debris.lying()), pieces.count(),
 		_backpack_line()]
+
+## How long the frame really took, in seconds, from the wall clock.
+##
+## Why this exists rather than _process's own dt: project.godot sets physics_ticks_per_second=120 and
+## max_physics_steps_per_frame=12, and Godot will not hand _process a delta longer than those two allow (12 ticks of
+## 1/120 s = 0.1 s). So the moment a frame takes longer than 100 ms -- which is exactly the frame worth reporting --
+## dt stops being the frame's length and becomes that cap. Measured: 254 "worst frame" lines across five sessions,
+## every one of them between 101 and 108 ms, several printed in the same block as a line saying 1000 ms a frame from
+## Engine.get_frames_per_second(), which is honest. A clamped clock cannot report a stutter: it reports its own cap.
+## It also runs slow, so anything accumulated from dt counts game time, not real time -- four of these stat lines
+## once covered 92 real seconds.
+##
+## So everything that MEASURES (the worst frame, the p99, the one-second stat tick, the evenness rates, the frame
+## list _finish reports) is driven from here. Everything that is the GAME -- _t, _rb_tick, the camera, the shooting,
+## the physics -- keeps _process's dt, because that is the clock the game is meant to be simulated on and the
+## settings behind the clamp are deliberate. Returns 0.0 on the first frame, when there is no previous frame to
+## measure against; callers skip a 0.
+func _real_dt() -> float:
+	var now := Time.get_ticks_usec()
+	var prev := _rt_us
+	_rt_us = now
+	if prev == 0 or now <= prev:
+		return 0.0
+	return float(now - prev) / 1000000.0
 
 ## The worst frame in the last second, and what the browser fed the touch layer to make it (?stats only).
 func _p99() -> float:

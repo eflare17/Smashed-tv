@@ -106,6 +106,7 @@ digsite_tunnel_test|script|--nosave
 digsite_walkin_test|script|--nosave
 farm_test|script|--save=@save@
 fixes_test|script|--save=@save@
+frame_clock_test|script|--nosave
 games_test|script|--save=@save@
 gothica_test|script|--nosave
 gun_range_test|shots|--save=@save@
@@ -132,6 +133,7 @@ stkilda_bin_lid_test|script|--nosave
 stkilda_corvette_test|script|--nosave
 stkilda_corvette_shots|shots|-
 stkilda_carousel_hack_test|shots|--save=@save@
+stkilda_carousel_solid_test|script|--nosave
 stkilda_dig_test|shots|--save=@save@
 stkilda_kill12_test|shots|--save=@save@
 stkilda_luna_smash_test|shots|--save=@save@
@@ -151,6 +153,7 @@ sweep_test|script|--save=@save@
 sweep_weapons_test|script|--save=@save@
 sweep_yard_test|script|--save=@save@
 touch_test|script|--nosave
+travel_test|script|--nosave
 upgrades_test|script|--save=@save@
 waves_test|script|--waves
 "
