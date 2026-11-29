@@ -1768,3 +1768,92 @@ held), `touch_land_3_phone.png`, `touch_land_4_settings.png`, `touch_land_5_bag.
 `touch_land_7_topdown.png`, `touch_port_1.png` (portrait).
 
 Touch controls: done
+
+## What Luna Park costs against the arena (29 Nov, measured, nothing changed)
+
+(The owner wants the numbers before he decides anything, so **nothing here was changed for performance**: this is the
+measurement only.) The old numbers from a browser play-through -- roughly 510,000 to 700,000 triangles and up to about
+950 draw calls in the park against 10,000 to 45,000 and about 220 in the arena -- came off the clamped frame-time
+readout and out of software rendering, so they are replaced by these. `test/voxel/voxel_perf_sweep.gd`, the same fixed
+route and fixed spots every time.
+
+**The instrument first.** The arena's own "worst frame" and p99 could not report a stutter at all: they were taken from
+`_process`'s delta, which `physics_ticks_per_second=120` and `max_physics_steps_per_frame=12` cap at 0.1 s. 254 of
+those lines across five sessions all said 101 to 108 ms. They are read off `Time.get_ticks_usec()` now
+(`VoxelArena._real_dt`), and `frame_clock_test` holds a frame up for 250 ms and checks the readout says 250 ms. The
+sweep below was always honest -- it had its own `get_ticks_usec` clock -- but every number the game printed about
+itself before today was not.
+
+**The game's own code, a frame** (`--headless`: nothing is drawn, so this is the CPU side alone, which is the part that
+does not depend on whose phone it is). 90 frames a spot.
+
+| | p50 | p95 | worst spot |
+|---|---|---|---|
+| the arena, Low | 2.5 ms | 3.5 ms | 2.5 / 3.8 (middle, looking right) |
+| **Luna Park, Low** | **3.4 ms** | **4.8 ms** | 4.5 / 4.9 (through Mr Moon's mouth) |
+| the arena, High | 2.5 ms | 3.5 ms | 2.6 / 4.3 (middle, looking away) |
+| **Luna Park, High** | **3.4 ms** | **4.6 ms** | 3.5 / 5.6 (the back of the park) |
+
+So the park costs the game's code about **1.4x the arena, 1 ms a frame**, out of a phone's 16.7 ms budget. The preset
+makes no difference to it at all. Whatever the owner felt in the park, the logic is not it.
+
+**What is in front of the camera** (under a display, Compatibility, the renderer's own draw-call count beside the
+hand count of what is in the frustum):
+
+| where | triangles | in-frustum draws | renderer draws |
+|---|---|---|---|
+| the arena, Low: at the house / looking away / looking right / the yard end | 48k / 153k / 4k / 76k | 108 / 569 / 49 / 147 | 227 / 744 / 174 / 262 |
+| **Luna Park, Low**: the forecourt / the mouth / among the rides / the back / the Esplanade | **554k / 581k / 527k / 425k / 41k** | 211 / 210 / 186 / 69 / 24 | **337 / 335 / 303 / 185 / 131** |
+| the arena, High | 94k / 151k / 15k / 169k | 100 / 567 / 63 / 139 | 498 / **2591** / 432 / 1515 |
+| **Luna Park, High** | **1357k / 1412k / 1273k / 425k / 41k** | 218 / 216 / 193 / 69 / 24 | 461 / 466 / 431 / 253 / 147 |
+
+Two things worth reading twice:
+
+- **Triangles**: the park is 4 to 8 times the arena. On Low the forecourt is 554,000, which is where the owner's
+  510,000-700,000 came from, so that part of his reading was right. On High it is 1.36 **million**, because the
+  Carousel's twelve horses go from the cut-down mesh (45k) to the full one (361k) and the dirt along the wall from
+  116k to 595k. Those two are most of the park: `Carousel/Ride/Horses` 361k, `ParkDirt` 595-651k, the Scenic
+  Railway's timber 68k in one mesh from everywhere in the park.
+- **Draw calls**: the park is **not** worse than the arena -- it is better. The park's scenery is baked into a few big
+  meshes and MultiMeshes (337 renderer calls on Low at the forecourt); the arena, looking across the house with its
+  furniture and a wave of block enemies, is 744 on Low and **2591** on High. So "up to 950 draw calls in the park" was
+  not the park. If draw calls ever matter, the arena is where to look.
+
+**The frame times under a display are software rendering** (llvmpipe in this cloud box, no GPU): the route reads 52 ms
+a frame in the arena and 157 ms in Luna Park on Low, 282 ms and 911 ms on High. The *ratio* is the honest part --
+drawing the park costs about **3x** drawing the arena, both presets -- and the absolute figures mean nothing for a
+phone or for the owner's 4090.
+
+**Turning the view for the first time** (`--spin`, Low, under a display: the view turned 15 degrees at a time right
+round, twice, measuring the frame straight after each turn):
+
+| | lap 1 p50 / worst | lap 2 p50 / worst |
+|---|---|---|
+| the middle of the arena | 56.0 / 223 ms | 53.8 / 457 ms |
+| **Luna Park's forecourt** | 119.5 / **1102 ms** (158 instances newly in view) | 119.0 / **211 ms** (1 newly in view) |
+| among the rides | 135.7 / 207 ms | 134.0 / 365 ms |
+
+That 1102 ms frame on lap one, gone on lap two, **is** the thing the owner described as "when I move the camera it
+lags", and it is first-SIGHT work, not per-frame work: nine times a normal frame the first time those 158 things are
+drawn, and nothing the second time round. It is exactly what `prewarm_view` is for -- and it is why Demolition and the
+gun range now get the same cover St Kilda had (they had none).
+
+**Walking and turning at once** (`--walk`, Low, under a display; the owner, 25 Nov: "it only seems to stutter when I'm
+using both sticks"):
+
+| | walking, view still | turning on the spot | both at once |
+|---|---|---|---|
+| the middle of the arena | p50 39.4, p95 46.8 | p50 49.9, p95 69.8 | p50 47.2, p95 91.6 |
+| Luna Park's forecourt | p50 142.9, p95 178.3 | p50 128.1, p95 171.6 | p50 147.2, p95 184.5 |
+| among the rides | p50 144.0, p95 187.3 | p50 135.1, p95 180.0 | p50 141.7, p95 181.5 |
+
+In Luna Park the three are the same within noise: **both thumbs down is not measurably worse than one**. In the arena
+turning does cost more than walking (p95 70 against 47, because turning sweeps 720 instances into view against 12),
+and both together is about what turning alone costs. So if two thumbs still stutter on the real phone, it is the
+browser's own input or its drawing, not this.
+
+**Nothing was changed for any of this.** What the numbers say the next decision is about, for the owner: the
+Carousel's horses on High (361,000 triangles, a third of the park) and the dirt along the wall (595,000), both of
+which already have a cheaper form the "Scenery detail" setting switches to.
+
+Luna Park's cost: measured, 29 Nov
