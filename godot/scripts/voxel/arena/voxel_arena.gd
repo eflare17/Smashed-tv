@@ -102,6 +102,11 @@ var _stat_t := 0.0
 var _worst_dt := 0.0            # ?stats: the worst frame in the second being reported (real seconds: _real_dt)
 var _dts := PackedFloat32Array()        # ?stats: that second's frames, real seconds (for p99)
 var _rt_us := 0                 # the wall clock at the last _process (microseconds; 0: no frame measured yet)
+## How many times anything has asked for the picture to be warmed up: start-up, and once more for each place you
+## travel to that has its own first sight of things (St Kilda, Demolition, the gun range). Counted whether or not
+## this renderer actually needs the warming, because headless and Forward+ do not and a test still has to be able to
+## see that the call was made.
+var prewarm_asked := 0
 ## ?stats: how even the view's movement actually is, which is the thing a shudder at a good frame rate is made of.
 ## Each frame the camera's turn is measured twice -- what the game asked for (look_yaw, after the frame's touches are
 ## folded in) and what the renderer will actually draw (get_global_transform_interpolated(), which is the interpolated
@@ -1648,6 +1653,7 @@ func prewarm_wanted() -> bool:
 ## its own, so they don't watch the view whip around. `label`: what the cover says ("" to use the loading screen
 ## that's already up).
 func prewarm_view(label: String) -> void:
+	prewarm_asked += 1          # (counted before the early-out, so a test can see the call on a renderer that needs none)
 	if cam == null or _prewarming or not prewarm_wanted():
 		return
 	_prewarming = true

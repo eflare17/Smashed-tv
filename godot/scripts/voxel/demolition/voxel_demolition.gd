@@ -90,6 +90,11 @@ var _end: Label
 var _again: Label                # the bar while R is held (AGAIN_HOLD)
 var _r_hold := 0.0               # s R has been held (0: not held)
 var _r_done := false             # (this hold already started the run again: R has to be let go before another counts)
+## Set by go(), done the frame after: the block's shaders compiled behind a cover before you can look around, the
+## same cover St Kilda has had since 25 Nov (VoxelArena.prewarm_view says why it is needed, and does nothing on a
+## renderer that compiles up front). The frame after, not inside go(), so that a caller that stands you somewhere
+## else first -- a test, the link -- gets the view it is going to leave you looking at warmed up, not this one.
+var _prewarm_due := false
 
 func setup(a: VoxelArena) -> void:
 	arena = a
@@ -254,6 +259,7 @@ func go() -> void:
 	arena.help.text = "DEMOLITION   flatten the block   bring it down on the enemies   shoot the petrol station   E drive the crane   P phone (home)   R reload   hold R start again   WASD walk   mouse look   1-5 weapons"
 	VoxelBody.wall_at = breaks.solid    # (bodies knocked flying bounce off the buildings: phase B's enemies)
 	start()
+	_prewarm_due = true
 
 ## Home to the arena, where you were: everything built again for next time.
 func home() -> void:
@@ -354,6 +360,9 @@ func driving() -> bool:
 func _process(dt: float) -> void:
 	if not active:
 		return
+	if _prewarm_due:
+		_prewarm_due = false
+		arena.prewarm_view("Demolition")
 	if crane:
 		crane.step(dt)
 		if props:
