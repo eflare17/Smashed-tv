@@ -1370,6 +1370,86 @@ and nothing happened at all, with nothing on screen to say why. On branch `claud
 
 Carousel fling: done
 
+## The Corvette (29 Nov, the owner: a drivable car, "Both" -- PC and web)
+
+The owner's own C8 Stingray model, parked on the Esplanade outside Mr Moon's face. Walk up to it and E gets you in;
+W and S drive, A and D steer, Space is the handbrake, V swaps between behind the car and the driver's seat, E gets
+you out beside it. `VoxelCorvette` (`scripts/voxel/stkilda/voxel_corvette.gd`), built with the park in
+`VoxelStKilda.build()`.
+
+### It is the SkCar the crowd was already waiting for
+
+`SkCar` has been a six-line stand-in since the St Kilda map was copied across ("No car here"), and all the while
+`SkCrowd._bumper()` and `._bumped()` have read it, ready to knock people over and ragdoll them harder the faster
+the car is going. `VoxelCorvette extends SkCar`, and getting in sets `VoxelStKilda.driving` and `.car`, which is
+everything the crowd wanted. None of that code was written for this job; it was already there.
+
+Its bumper box is the old ute's (|x| 1.4, |z| 3.1), a bit wider and longer than this car, and it lives in sync'd
+code (`tools/stkilda_sync.sh` would overwrite a change), so it is left as it is.
+
+### How it drives
+
+The ground under the slice is flat -- the roads lie at 0.14 and the malls at 0.16 -- so there is no suspension and
+no hill: the car is a place, a yaw and a speed. It steers the way a real one does, the front wheels turning and the
+body swinging round to follow (`yaw += speed * tan(steer) / WHEELBASE`). Full lock winds off as the speed comes up
+(`_steer_max`), or it spins on the spot at 90 km/h and cannot be driven on a keyboard. 25 m/s flat out, which is
+plenty on a slice 235 m by 276.
+
+Into a wall at 8 m/s or more it takes the bricks out with `VoxelBreakables.strike` -- the same call the hammer and
+the bat make -- and drives on through, counting the walls on the HUD. Slower, or into something that will not
+break, it stops. Off the streets it loses some go, but only a little: the town counts everything that is not one of
+its three roads as off the bitumen, Luna Park's whole forecourt included, so a hard penalty would make the park
+undrivable.
+
+Where it parks is worked out, not written down: `_snap()` steps the spot onto the nearest street (`SkTownBuilder`
+knows where its roads are) and takes the height by looking straight down. Parking it on the forecourt left it
+bogged from the first metre -- 4.5 m/s after a second and a half of full throttle, against 11.7 on the road.
+
+While you drive, the car's own `Camera3D` is current (`top_level`, the way the coaster's is) and your own body goes
+where the car goes, so the crowd, the enemies and the park all still know where you are. The four arena gates that
+read "on St Kilda's coaster" now also read "in the Corvette", so the weapon is put away, and 1-5 will not pull a gun
+out at the wheel.
+
+### The meshes (tools/corvette.gd)
+
+The model comes as 119 meshes, 50 materials and 263,683 triangles -- six times every triangle the arena draws.
+
+  * 52,239 triangles that can never be seen come off whole: the V8 and its bay (it sits behind dark glass), the
+    suspension, the chassis part the model itself calls "Invisible [Unimportant] Black", and the seat stitching.
+  * each of the four wheels is baked on its own, about its own middle, so the car can spin them and steer the front
+    pair. Not one wheel four times: a C8's rear wheels are taller than its fronts (0.338 m against 0.322), and a
+    mirrored wheel shows you the back of its own spokes -- which is exactly what the first attempt looked like.
+  * the rest is merged into one vertex-coloured surface, painted by material name. The model leans on textures the
+    game does not use, so 40 of its 50 albedos are a placeholder #e7e7e7 and no use as they come.
+  * corners are welded before cutting, because the 119 meshes merged corner for corner leave a doubled-up row at
+    every seam that the cutter treats as an edge it must not touch. Only corners whose faces point the same way are
+    merged: without that a wheel's spokes weld front to back and the rim comes out hollow.
+
+| | triangles | what gets it |
+|---|---|---|
+| the car as it came | 263,683 | -- |
+| PC | **203,264** | the model as it is, less what you cannot see |
+| browser and phone | **43,383** | welded at 8 mm with the paint read roughly, then Godot's LOD pass |
+
+The paint has to be read *roughly* rather than ignored when welding the cheap one: ignoring it altogether welds the
+windscreen into the roof and the glass disappears, leaving a sunburst smeared across the cabin.
+
+The full meshes are left out of the browser and Android exports (`export_presets.cfg`'s `exclude_filter`, as
+`assets/models/zombie/*` already is), so a browser player never downloads them. `VoxelCorvette._cheap()` picks the
+cut-down ones when the full ones are not there, or when the Scenery detail asks for them as it does for the
+Carousel's horses.
+
+Measured off the model, which is how the car's numbers were set: 4.630 m long, wheelbase 2.717, track 1.637, wheel
+radius 0.322 front and 0.338 rear. A real C8 Stingray is 4.630, 2.722 and 1.655 -- so the model is accurate and the
+scaling is right.
+
+### Not done
+
+  * **No engine sound.** It is silent.
+  * **Nobody at the wheel.** The chase camera shows an empty car. The coaster already seats a `VoxelBody` rider
+    (`VoxelStKilda.start_ride`), so the machinery for putting Jared in the seat exists.
+  * Not in co-op (the park is not shared in co-op today), and the bumper box is the ute's, as above.
+
 ## Demolition (24 Nov, the owner: "making a little level with distructable building?")
 
 A little town block to flatten against the clock, and a drivable wrecking ball crane to do it with (the owner asked
