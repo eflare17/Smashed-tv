@@ -106,6 +106,7 @@ digsite_tunnel_test|script|--nosave
 digsite_walkin_test|script|--nosave
 farm_test|script|--save=@save@
 fixes_test|script|--save=@save@
+frame_clock_test|script|--nosave
 games_test|script|--save=@save@
 gothica_test|script|--nosave
 gun_range_test|shots|--save=@save@
