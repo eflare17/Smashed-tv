@@ -42,6 +42,7 @@ var dirt: VoxelParkDirt                        # the dirt along Luna Park's wall
 var bushes: VoxelParkBushes                    # the bushes in it: cut down, dragged over a hole, hidden in
 var button: VoxelInvasionButton                # the invasion's start button, just inside the entrance
 var hack: VoxelCarouselHack                    # the Carousel's control box, the gadget, a loose bolt (the sabotage)
+var corvette: VoxelCorvette                    # the car parked on the forecourt: E gets you in and you can drive it
 var _debris_bound := INF
 # (what SkCrowd looks for on its parent, from the St Kilda game: no car here, and a stand-in walker that never moves,
 # so nobody's knocked over)
@@ -88,6 +89,10 @@ func build() -> void:
 	game = VoxelParkGame.new()
 	add_child(game)
 	game.setup(self)
+	corvette = VoxelCorvette.new()
+	add_child(corvette)
+	var face := SkLunaPark.xf(town)                # (its front looks along its +z, the way you arrive)
+	corvette.setup(self, face * Vector3(-9.5, 0.0, 14.0), face.basis.get_euler().y + PI / 2.0)
 	# its looks, as the St Kilda game (town_main) adds them
 	for nm in ["Carousel", "GhostTrain", "ArabianMerry", "MoonBalloons", "Spider", "SkyRider", "PowerSurge", "LunaPalace", "Supernova", "PharaohsCurse", "ConeyDrop", "SkLunaPark"]:
 		var ride := get_node_or_null(nm) as Node3D
@@ -190,6 +195,9 @@ func go() -> void:
 	var s := arrive_spot()
 	_put(s[0], s[1], 0.0)
 	rain.arrived()
+	if corvette:
+		corvette.leave()
+		corvette.park()
 	VoxelBody.wall_at = breaks.solid           # (bodies knocked flying bounce off the buildings)
 	_prewarm_due = true                        # (next frame, once whoever sent you here has stood you where they want)
 
@@ -232,6 +240,8 @@ func scenery(m: float) -> void:
 			(n as GeometryInstance3D).visibility_range_end = 0.0 if m <= 0.0 else maxf(m, 90.0)
 		elif n is SkLunaRides.Riders:
 			(n as GeometryInstance3D).visibility_range_end = 220.0 if m <= 0.0 else maxf(m, 70.0)
+	if corvette:
+		corvette.scenery()
 
 func _put(at: Vector3, yaw: float, pitch: float) -> void:
 	arena.player.global_position = at
@@ -281,6 +291,13 @@ func _process(dt: float) -> void:
 		# tests) is the view it warms up and the view it leaves you looking at.
 		_prewarm_due = false
 		arena.prewarm_view("Luna Park")
+	if corvette:
+		corvette.step(dt)
+		if corvette.driving:
+			arena.cross.visible = false
+			arena._use_label.text = "CORVETTE   %d km/h%s\nW S drive   A D steer   Space handbrake   V view   E get out" % [
+				roundi(absf(corvette.speed) * 3.6), "   through %d" % corvette.smashes if corvette.smashes > 0 else ""]
+			return
 	if ride_train:
 		var up := float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)) \
 				- float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
@@ -300,6 +317,8 @@ func _process(dt: float) -> void:
 		near_ride = Vector2(p.x - b.x, p.z - b.z).length() < RIDE_NEAR
 	if near_ride:
 		arena._use_label.text = "E  ride the Scenic Railway"
+	elif corvette and corvette.can_enter() and arena.down_t <= 0.0:
+		arena._use_label.text = "E  drive the Corvette"
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not active or arena.phone.is_open() or not (e is InputEventKey and e.pressed and not e.echo):
@@ -311,6 +330,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if k == KEY_N:                          # day or night (as in the St Kilda game)
 		day_night.toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if corvette and corvette.driving:
+		if k == KEY_E:
+			corvette.leave()
+		elif k == KEY_V:
+			corvette.seat_view = not corvette.seat_view
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
+	if corvette and k == KEY_E and corvette.can_enter() and not ride_train:
+		corvette.enter()
 		get_viewport().set_input_as_handled()
 		return
 	if ride_train:
