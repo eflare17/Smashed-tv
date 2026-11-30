@@ -1443,6 +1443,70 @@ Measured off the model, which is how the car's numbers were set: 4.630 m long, w
 radius 0.322 front and 0.338 rear. A real C8 Stingray is 4.630, 2.722 and 1.655 -- so the model is accurate and the
 scaling is right.
 
+### How it drives (30 Nov: real tyres)
+
+The first version felt fake, and there was one reason. The car's direction of travel was *defined* as the way it
+pointed:
+
+    yaw += speed * tan(steer) / WHEELBASE * dt
+    move = forward * speed * dt
+
+Sliding was not hard, it was impossible -- a train on a track you could bend. `VoxelRoadCar` replaces it.
+
+The car now carries a velocity of its own and the tyres connect the two. Each axle has a **slip angle**: the
+difference between the way that end is travelling and the way its tyres point. It pushes back in proportion, up to
+the grip it has -- and each axle has **one grip budget shared between going forwards and going sideways** (the
+friction circle, `VoxelRoadCar._tyre`). That single rule is where the feel comes from:
+
+  * power out of a corner and the rears spend their grip on drive, cannot hold the line, and step out;
+  * lift, and grip returns and it hooks up;
+  * ask for more steering than the speed allows and the *fronts* let go instead, and it pushes wide.
+
+The driven wheels also have a speed of their own (`rear_surf`). Stationary with the throttle down, they spin up far
+faster than the car is moving: the tyres bite only as hard as they can and the car barely moves. That is a burnout,
+and the same number lays the marks and sets how dark they are. The handbrake locks them, which is why it slides
+rather than stops -- a real handbrake is weak on purpose.
+
+Measured in `stkilda_corvette_test`:
+
+| | |
+|---|---|
+| boot it from rest | wheel slip 17.5, away at only 1.7 m/s, 288 marks laid |
+| handbrake from 13.2 m/s | down to 5.1 in 1.2 s, 788 marks |
+| power on through a corner | 82.6 degrees out of shape, still travelling |
+| eased along, no steering | 0.00 degrees out -- it is not on ice |
+
+That last line matters: it is easy to build a car that slides by making everything slippery. This one is planted
+until you ask too much of it.
+
+**The marks** are one MultiMesh of flat quads laid 2 cm over the road, used as a ring of 900: once full, the oldest
+is written over, so a long session cannot grow without end. One draw call. Each quad stretches from where that
+wheel marked last, so the line is continuous rather than a row of dots, and its darkness follows the slip.
+
+**The lean** under power and through corners is the body mesh tilted, not springs. The ground under St Kilda is
+flat, so there is no suspension to model and nothing to model it against.
+
+**A keyboard is on or off**, which is brutal once tyres can let go, so the throttle and brake are eased in and out
+and you can feather them by tapping. It would be better again on a gamepad with analog triggers.
+
+### Another vehicle
+
+Everything a particular car *is* lives in `spec()` -- mass, wheelbase, weight over each axle, centre-of-gravity
+height, power, which wheels drive, grip front and rear, how fast it steers, how much the grass hurts. A second
+vehicle is that table plus its meshes, not another copy of the physics.
+
+The Ranger is next. It is in the PJs 4x4 published pack (`pjs-4x4/game-272bbc58.pck`), not in this repo and not in
+any repo on the account: `assets/ranger/ranger.gltf`, 333,189 triangles, 5.32 x 1.94 m against a real Ranger's 5.37
+x 1.92, eleven materials, parts named `interior`, `glassf`, `glassr`, `trim`, `rim`, `tyre`, `tail`, `lens`, `logo`,
+`badge0`, `badge1`. Its `canopy.gltf` is a further 100,316 triangles with working doors; the owner is reworking the
+canopy, so it waits.
+
+Two things it will need that the Corvette did not: **all four of its wheels are one mesh** (a single `rim` node and
+a single `tyre` node), so they have to be split by position before they can spin and steer; and it is **textured**
+rather than vertex-coloured, so the paint has to be baked down. Its scripts are in the pack's file list but
+compiled, so how PJs drives it cannot be read -- which does not matter, since it wants to feel like a 4WD here:
+heavy, high, understeering on tarmac, hooking up instead of spinning, and better off the bitumen than on it.
+
 ### Not done
 
   * **No engine sound.** It is silent.

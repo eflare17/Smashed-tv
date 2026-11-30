@@ -118,6 +118,34 @@ func _process(dt: float) -> bool:
 				_hold(KEY_W, false)
 				step = 7
 		7:
+			# a burnout: sat still with the foot down, then let it hook up and go
+			_hold(KEY_W, false)
+			c.seat_view = false
+			c.vel = Vector3.ZERO
+			c.rear_surf = 0.0
+			c.yaw_rate = 0.0
+			c.marks.clear()
+			step = 8
+			t = 0.0
+		8:
+			_hold(KEY_W, true)
+			_hold(KEY_SPACE, t < 2.6)       # (held on the brake so it sits there and smokes the tyres)
+			if t < 4.6:
+				return false
+			_hold(KEY_W, false)
+			_hold(KEY_SPACE, false)
+			print("burnout: %d marks laid, slip %.1f, away at %.1f m/s" % [c.marks.laid, c.slip_long, c.speed])
+			step = 9
+			t = 0.0
+		9:
+			# look back down the road at what it left
+			if t < 1.2 and not aimed:
+				return false
+			var back := Basis(Vector3.UP, c.yaw) * Vector3(0, 0, -1)
+			_look_from(c.pos + back * 7.0, c.pos + back * 1.0 + Vector3(0, 5.5, 0))
+			if _shot("burnout_marks"):
+				step = 10
+		10:
 			print("DONE")
 			quit(0)
 	return false

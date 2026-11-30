@@ -14,6 +14,11 @@ var fails := []
 var _from := Vector3.ZERO
 var _yaw0 := 0.0
 var _far_off := 0.0
+var _was := 0.0
+var _spin := 0.0
+var _slid := 0.0
+var _marks0 := 0
+var _gentle := 0.0
 
 func _initialize() -> void:
 	arena = load("res://scripts/voxel/arena/voxel_arena.tscn").instantiate()
@@ -94,12 +99,78 @@ func _process(dt: float) -> bool:
 			step = 5
 			t = 0.0
 		5:
-			# the handbrake pulls it up
+			# The handbrake locks the back wheels. A real one is deliberately weak -- it is for breaking the
+			# back loose, not for stopping -- so what it must do is scrub speed off hard and make it slide.
 			_hold(KEY_SPACE, true)
-			if t < 1.5:
+			if t < 1.2:
+				_was = maxf(_was, absf(c.speed))
 				return false
 			_hold(KEY_SPACE, false)
-			_check(absf(c.speed) < 0.5, "the handbrake stops it (%.2f m/s)" % absf(c.speed))
+			_check(absf(c.speed) < _was * 0.65,
+				"the handbrake hauls it down (%.1f to %.1f m/s)" % [_was, absf(c.speed)])
+			_check(c.marks.laid > 0, "and it leaves marks doing it (%d)" % c.marks.laid)
+			step = 51
+			t = 0.0
+		51:
+			# the foot brake is what actually stops it
+			if t < 0.4:
+				return false
+			_hold(KEY_W, true)
+			if t < 1.8:
+				return false
+			_hold(KEY_W, false)
+			_hold(KEY_S, true)
+			if t < 4.2:
+				return false
+			_hold(KEY_S, false)
+			_check(absf(c.speed) < 0.6, "the foot brake stops it (%.2f m/s)" % absf(c.speed))
+			step = 52
+			_marks0 = c.marks.laid
+			t = 0.0
+		52:
+			# Standing still with your foot down: the back tyres spin up far faster than the car is moving.
+			# That is a burnout, and it is the thing that could not happen at all before.
+			_hold(KEY_W, true)
+			if t < 1.4:
+				_spin = maxf(_spin, absf(c.slip_long))
+				return false
+			_hold(KEY_W, false)
+			_check(_spin > 0.8, "boot it from rest and the back wheels spin up (slip %.2f)" % _spin)
+			_check(absf(c.speed) < 14.0, "... so it does not simply rocket off (%.1f m/s)" % absf(c.speed))
+			_check(c.marks.laid > _marks0, "and it lays rubber (%d marks)" % (c.marks.laid - _marks0))
+			step = 53
+			t = 0.0
+		53:
+			# Power on through a corner: the car ends up going somewhere other than where its nose points,
+			# which is the whole thing the owner asked for. Before this, that number was always zero.
+			_hold(KEY_W, true)
+			_hold(KEY_A, true)
+			if t < 3.0:
+				_slid = maxf(_slid, c.slip_lat)
+				return false
+			_hold(KEY_W, false)
+			_hold(KEY_A, false)
+			_check(_slid > 0.08, "on the power through a corner it slides (%.1f degrees out)" % rad_to_deg(_slid))
+			_check(c.vel.length() > 1.0, "and it is still travelling while it does")
+			step = 54
+			t = 0.0
+		54:
+			# ... but it is not on ice: eased along at a steady speed it holds the road with no slide at all.
+			if t < 1.0:
+				return false
+			c.vel = Vector3.ZERO
+			c.yaw_rate = 0.0
+			c.rear_surf = 0.0
+			_gentle = 0.0
+			step = 55
+			t = 0.0
+		55:
+			# a dab of throttle, no steering: it should simply go
+			_hold(KEY_W, t < 0.12)
+			if t < 2.5:
+				_gentle = maxf(_gentle, c.slip_lat)
+				return false
+			_check(_gentle < 0.05, "driven gently it grips and goes straight (%.2f degrees out)" % rad_to_deg(_gentle))
 			step = 6
 			t = 0.0
 		6:
