@@ -59,14 +59,16 @@ func spec() -> Dictionary:
 		"long_stiff": 16.0,          # the same for wheelspin, per unit of slip ratio
 		"wheel_mass": 75.0,          # kg the driven wheels behave as when they spin up (how easily it lights up)
 		"steer_still": 0.52,         # rad of lock at a standstill ...
-		"steer_fast": 0.10,          # ... and flat out, so it does not spin on the spot at 100 km/h
+		"steer_fast": 0.045,         # ... and never less than this, however fast it is going
+		"steer_margin": 1.25,       # how far past the tyres full lock is allowed to ask: enough to slide on purpose
 		"steer_rate": 3.0,           # rad/s winding it on, and off again
 		"steer_back": 5.0,
 		"roll": 0.055,               # rad it leans over at full cornering, and squats under power
 		"squat": 0.030,
 		"off_road": 0.55,            # of its grip off the bitumen (a sports car is hopeless there)
 		"off_drag": 2.4,             # m/s/s it scrubs off out there
-		"mark_slip": 0.22,           # slip past which a tyre starts laying a mark
+		"mark_slip": 0.22,
+		"yaw_damp": 1.4,            # how hard it resists spinning: the difference between loose and uncatchable           # slip past which a tyre starts laying a mark
 	}
 
 
@@ -348,10 +350,23 @@ func _controls(dt: float) -> void:
 	steer = clampf(steer, -most, most)
 
 
-## How far the front wheels will turn at the speed you are doing. Full lock at 100 km/h would have it spinning on
-## the spot, which is what a real rack avoids through its castor, and what makes this drivable on a keyboard.
+## How far the front wheels will turn at the speed you are doing -- worked out from what the tyres can actually
+## use, not picked out of the air.
+##
+## A car turning a corner of radius R at v pulls v*v/R sideways, and a wheelbase L steered by d turns a circle of
+## R = L/tan(d). So the lock that asks for exactly as much grip as there is comes out as atan(L * a / v*v). Give
+## a little more than that (steer_margin) and full lock will just break traction, which is what you want to be
+## able to do on purpose -- but it can no longer ask for two and a half g at 50 km/h, which is what made this
+## glued up to 85% of lock and then suddenly backwards at 100%.
+##
+## At a crawl it is the mechanical lock that stops you, the way it is in a real car park.
 func _steer_max() -> float:
-	return lerpf(float(_sp.steer_still), float(_sp.steer_fast), clampf(_fwd_speed() / float(_sp.top), 0.0, 1.0))
+	var v := _fwd_speed()
+	var mech: float = float(_sp.steer_still)
+	if v < 2.5:
+		return mech
+	var a_max: float = float(_sp.grip) * G * float(_sp.get("steer_margin", 1.25))
+	return clampf(atan(float(_sp.wheelbase) * a_max / (v * v)), float(_sp.steer_fast), mech)
 
 
 func _fwd_speed() -> float:
@@ -439,7 +454,7 @@ func _tyres(h: float) -> void:
 	# ... and what all that does to the car
 	var ax := (fx_f * cos(steer) + fx_r + drag) / m + vy * yaw_rate
 	var ay := (fy_f * cos(steer) + fy_r) / m - vx * yaw_rate
-	var ar := (a * fy_f * cos(steer) - b * fy_r) / izz
+	var ar := (a * fy_f * cos(steer) - b * fy_r) / izz - yaw_rate * float(_sp.get("yaw_damp", 1.4))
 	vx += ax * h
 	vy += ay * h
 	yaw_rate += ar * h
@@ -476,7 +491,7 @@ static func _tyre(fx: float, fy: float, cap: float) -> Vector2:
 	var mag := v.length()
 	if mag <= cap or mag < 0.001:
 		return v
-	return v * (cap / mag) * (0.92 if mag > cap * 1.6 else 1.0)
+	return v * (cap / mag) * (0.96 if mag > cap * 2.0 else 1.0)
 
 
 func _off_road() -> bool:

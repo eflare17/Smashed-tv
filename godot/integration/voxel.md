@@ -1489,6 +1489,45 @@ flat, so there is no suspension to model and nothing to model it against.
 **A keyboard is on or off**, which is brutal once tyres can let go, so the throttle and brake are eased in and out
 and you can feather them by tapping. It would be better again on a gamepad with analog triggers.
 
+### Too easy to spin (30 Nov, the owner: "its a little 2 easy 2 spin out")
+
+The fault was not grip, it was the **steering lock**, and a probe found it where opinion could not. Holding the
+throttle at 15 m/s and winding lock on:
+
+| lock | before | after |
+|---|---|---|
+| 25% | 0.0 deg | 0.0 deg |
+| 55% | 0.4 deg | 0.1 deg |
+| 85% | 0.9 deg | 0.3 deg |
+| 100% | **169.7 deg -- SPUN** | 0.4 deg, held |
+
+Glued up to 85% of lock and backwards at 100%: a cliff, not a car. The reason is arithmetic. A car turning a
+corner of radius R at v pulls v*v/R sideways, and a wheelbase L steered by d turns R = L/tan(d). At 15 m/s the old
+full lock of 0.295 rad asked for **2.6 g** from tyres that have 1.3. Every corner was either well inside the limit
+or far beyond it, with nothing in between.
+
+`VoxelRoadCar._steer_max` now works the lock out instead of guessing it: `atan(L * a / v*v)`, where `a` is the
+grip the car actually has times `steer_margin` (1.3). Full lock therefore asks slightly more than the tyres can
+give at any speed -- enough to break them loose on purpose, never enough to spin you for turning the wheel.
+
+The slide now comes from the **throttle**, which is where it belongs. Turning at 9 m/s and flattening it:
+
+| lock | slide |
+|---|---|
+| 25% | 0.2 deg |
+| 55% | 1.2 deg |
+| 85% | 2.8 deg |
+| **100%** | **33.1 deg, and it holds** |
+
+The balance was moved the same way round: the rear was given *less* grip than the front (1.30 against 1.32), which
+is a car that wants to swap ends. The back now has the bigger share (1.46 against 1.26), as a real rear-drive car
+does with wider tyres on it, plus more cornering stiffness and a little yaw damping. It runs wide before it spins.
+
+`test/voxel/stkilda_handling_probe.gd` is that ruler, kept for tuning the Ranger by something other than opinion.
+
+**The trade:** full lock at 28 m/s is now 3.2 degrees, a 48 m circle. That is what the tyres can hold at that
+speed, and it is honest, but it may read as heavy. If so, `steer_margin` is the one number to raise.
+
 ### Another vehicle
 
 Everything a particular car *is* lives in `spec()` -- mass, wheelbase, weight over each axle, centre-of-gravity

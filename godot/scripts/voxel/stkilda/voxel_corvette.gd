@@ -49,16 +49,20 @@ func spec() -> Dictionary:
 		"brake": 22000.0,
 		"top": 28.0,                 # m/s (100 km/h). The slice is 235 m by 276, so there is nowhere to use more
 		"reverse_top": 8.0,
-		"grip": 1.32,                # sticky, but not so sticky it cannot be broken
-		"grip_rear": 1.30,           # the back lets go first, which is what makes it a rear-drive car
-		"stiff_front": 12.0,         # it turns in sharply
-		"stiff_rear": 11.0,
+		"grip": 1.26,                # sticky, but not so sticky it cannot be broken
+		"grip_rear": 1.46,           # MORE at the back, as a real one has: wider tyres there. It runs wide
+		                             # before it spins, and power still breaks the back loose because drive
+		                             # comes out of the same budget
+		"stiff_front": 11.5,         # it still turns in sharply ...
+		"stiff_rear": 15.0,          # ... but the back digs in and follows instead of swinging
 		"long_stiff": 14.0,
-		"wheel_mass": 62.0,          # light wheels and a lot of torque: it lights up easily
+		"wheel_mass": 86.0,          # heavier than it was: the power arrives rather than detonating
 		"steer_still": 0.52,
-		"steer_fast": 0.10,
+		"steer_fast": 0.045,         # the floor; the lock is worked out from the grip (VoxelRoadCar._steer_max)
+		"steer_margin": 1.3,         # full lock asks a bit more than the tyres have, so you CAN break them loose
 		"steer_rate": 3.2,           # quick hands
 		"steer_back": 5.2,
+		"yaw_damp": 1.9,             # it resists swapping ends; a slide is something you hold, not a spin
 		"roll": 0.045,               # it stays flat
 		"squat": 0.028,
 		"off_road": 0.52,            # hopeless off the bitumen, as it should be
