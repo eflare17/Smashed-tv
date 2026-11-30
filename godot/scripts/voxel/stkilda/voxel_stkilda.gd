@@ -162,6 +162,15 @@ func stand_by_carousel() -> void:
 	var to := mid + Vector3(0, 2.0, 0) - (at + Vector3(0, 1.7, 0))
 	_put(Vector3(at.x, 0.05, at.z), atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 
+## (The link ?car / --car) Stood at the Corvette's driver's door, looking at it, close enough that E gets you in.
+func stand_by_car() -> void:
+	if corvette == null:
+		return
+	var at := corvette.door()
+	var to := corvette.pos + Vector3(0, 0.6, 0) - (at + Vector3(0, 1.7, 0))
+	_put(at, atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+
+
 ## Where you arrive: on Luna Park's forecourt, facing Mr Moon's mouth. [where (world), yaw]
 func arrive_spot() -> Array:
 	var face := SkLunaPark.xf(town)               # (its front looks along its +z: you look the other way, at it)

@@ -249,7 +249,7 @@ func _ready() -> void:
 	_staged = _opts.has("staged") or VoxelTouch.phone()
 	_boot_t = Time.get_ticks_msec()
 	_boot_0 = _boot_t
-	var luna_first: bool = _opts.has("stkilda") or _opts.has("carousel") or _opts.has("invasion")
+	var luna_first: bool = _opts.has("stkilda") or _opts.has("carousel") or _opts.has("invasion") or _opts.has("car")
 	_boot_steps = (10 if luna_first else 9) + (1 if prewarm_wanted() else 0)
 	if _staged:
 		process_mode = Node.PROCESS_MODE_DISABLED
@@ -456,6 +456,10 @@ func _ready() -> void:
 		if not stkilda.active:
 			stkilda.go()
 		stkilda.stand_by_carousel()
+	if _opts.has("car"):             # (the link ?car / --car: straight to St Kilda, stood at the Corvette's door)
+		if not stkilda.active:
+			stkilda.go()
+		stkilda.stand_by_car()
 	if _opts.has("invasion"):        # (the link ?invasion / --invasion: St Kilda with "Luna Park: Invasion" on)
 		if not stkilda.active:
 			stkilda.go()

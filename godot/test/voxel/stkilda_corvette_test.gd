@@ -139,6 +139,16 @@ func _process(dt: float) -> bool:
 		9:
 			if t < 0.3:
 				return false
+			# the link ?car / --car: it must leave you close enough that E works, or the link is no use
+			arena.player.global_position = Vector3.ZERO
+			sk.stand_by_car()
+			_check(c.can_enter(), "?car stands you within reach of the door (%.1f m)" %
+				arena.player.global_position.distance_to(c.door()))
+			step = 10
+			t = 0.0
+		10:
+			if t < 0.3:
+				return false
 			sk.home()
 			_check(not sk.active, "home")
 			_check(not c.driving and c.speed == 0.0, "the car is left parked and still")
