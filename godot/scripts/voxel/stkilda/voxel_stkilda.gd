@@ -218,7 +218,7 @@ func go() -> void:
 	arena.cam.near = NEAR
 	sun.visible = true
 	_help_text = arena.help.text
-	arena.help.text = "P phone (travel home)   shoot the buildings   WASD walk   mouse look   Shift run   Space jump   V view   N night   K rain   1-5 weapons   Esc mouse"
+	arena.help.text = "P phone (travel home)   E drive the Corvette (parked on the Esplanade, behind you)   shoot the buildings   WASD walk   mouse look   Shift run   Space jump   V view   N night   K rain   1-5 weapons   Esc mouse"
 	VoxelBody.wall_at = breaks.solid           # (bodies knocked flying bounce off the buildings)
 	arrive()
 

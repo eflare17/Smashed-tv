@@ -63,6 +63,16 @@ func _process(dt: float) -> bool:
 			step = 1
 			t = 0.0
 		1:
+			# what you see from where you arrive, turned round to face it: the car is on the Esplanade behind
+			# you, not on the forecourt, which is the first thing anyone asks
+			if t < 1.0 and not aimed:
+				return false
+			var stood: Vector3 = arena.player.global_position + Vector3(0, 1.7, 0)
+			_look_from(c.pos + Vector3(0, 0.7, 0), stood)
+			if _shot("from_where_you_arrive"):
+				step = 11
+			return false
+		11:
 			# how you come upon it: from the side and a bit above, close enough to see the tyres on the road
 			if t < 1.0 and not aimed:
 				return false
