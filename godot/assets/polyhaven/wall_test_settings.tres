@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="VoxelWallSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/voxel/walls/voxel_wall_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+voxel_size = 0.05
+section_size = 1.0
+wall_thickness = 0.25
+hit_radius = 0.35
+inside_darken = 0.45
+debris_clumps = 6
+debris_life = 4.0
+debris_speed = 3.5
+sdfgi = true
+ssao = true
+ssil = false
+glow = true
+volumetric_fog = true
+fog_density = 0.035
+shadow_quality = 2
+sun_energy = 2.6
+sun_colour = Color(1, 0.78, 0.52, 1)
+sun_pitch_deg = -11.0
+sun_yaw_deg = 42.0
+lamp_colour = Color(1, 0.64, 0.33, 1)
+lamp_energy = 8.0
+sky_energy = 1.0
