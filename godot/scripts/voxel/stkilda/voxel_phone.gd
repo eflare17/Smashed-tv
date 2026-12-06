@@ -11,7 +11,8 @@ const H := 650.0
 const PLACES := [["home", "Home", "The arena"], ["stkilda", "St Kilda", "Luna Park"], ["kill12", "Kill 1, 2 come", "A game in Luna Park"],
 	["range", "Gun range", "Try every weapon"], ["digsite", "Dig Site", "Dig, tunnel, drive machines"],
 	["invasion", "Luna Park: Invasion", "Clear the rides"],
-	["demolition", "Demolition", "Flatten the block"]]          # (last: the others keep their numbers)
+	["demolition", "Demolition", "Flatten the block"],
+	["walls", "Wall Test", "Smash a brick wall"]]               # (last: the others keep their numbers)
 const COOP_PLACES := ["home", "digsite"]   # (with a mate: these, the two of you together; the rest not yet)
 
 var arena: VoxelArena
@@ -187,7 +188,7 @@ func travel(id: String) -> void:
 		return
 	_going = true
 	close()
-	_black_label.text = {"stkilda": "Off to St Kilda ...", "kill12": "Kill 1, 2 come: Luna Park ...", "invasion": "Luna Park: Invasion ...", "range": "To the gun range ...", "digsite": "Off to the Dig Site ...", "demolition": "Demolition: down the street ..."}.get(id, "Heading home ...")
+	_black_label.text = {"stkilda": "Off to St Kilda ...", "kill12": "Kill 1, 2 come: Luna Park ...", "invasion": "Luna Park: Invasion ...", "range": "To the gun range ...", "digsite": "Off to the Dig Site ...", "demolition": "Demolition: down the street ...", "walls": "Wall Test: the brick walls ..."}.get(id, "Heading home ...")
 	if id in ["stkilda", "kill12", "invasion"] and not stkilda.built:
 		_black_label.text = "Loading Luna Park ..."        # (built the first time you go: a few seconds, longer on a phone)
 		print("VoxelPhone: building St Kilda (Luna Park)")
@@ -203,6 +204,8 @@ func travel(id: String) -> void:
 		arena.digsite.home()
 	if arena.demolition and id != "demolition":
 		arena.demolition.home()
+	if arena.wall_room and id != "walls":
+		arena.wall_room.home()
 	match id:
 		# the park's three modes. go_or_arrive(), not go(): go() does nothing at all when you are already in St
 		# Kilda, so picking another mode from inside the park used to fade to black and leave you exactly where you
@@ -226,6 +229,8 @@ func travel(id: String) -> void:
 		"digsite":
 			stkilda.home()
 			arena.digsite.go()
+		"walls":
+			arena.wall_room.go()
 		"demolition":
 			stkilda.home()
 			arena.demolition.go()

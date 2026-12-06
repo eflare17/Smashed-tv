@@ -223,6 +223,7 @@ var gun_range: VoxelGunRange    # the gun range (the phone's Travel: every weapo
 var touch: VoxelTouch            # the phone browser's touch controls (null: keyboard and mouse; VoxelTouch.detect, or the first touch)
 var phone: VoxelPhone            # P: the phone (its Travel app: home, St Kilda)
 var digsite: DigSite             # the Dig Site (the phone's Travel: dig, tunnel, machines; co-op together; scripts/voxel/digsite)
+var wall_room: VoxelWallRoom     # "Wall Test" (the phone's Travel: brick walls that voxelise only where you hit them)
 var demolition: VoxelDemolition  # Demolition (the phone's Travel: a town block to flatten, a wrecking ball crane; scripts/voxel/demolition)
 var _dash_v := Vector3.ZERO     # a forced dash (a chainsaw's lunge): the player moves at this, not by the keys
 var _dash_t := 0.0
@@ -401,6 +402,9 @@ func _ready() -> void:
 	demolition = VoxelDemolition.new()
 	add_child(demolition)
 	demolition.setup(self)
+	wall_room = VoxelWallRoom.new()
+	add_child(wall_room)
+	wall_room.setup(self)
 	digsite = load("res://scenes/voxel/digsite/dig_site.tscn").instantiate()
 	add_child(digsite)
 	digsite.setup(self)
@@ -466,6 +470,8 @@ func _ready() -> void:
 		stkilda.invasion.start()
 	if _opts.has("demolition"):      # (the link ?demolition / --demolition: straight to the town block to flatten)
 		demolition.go()
+	if _opts.has("walls"):           # (the link ?walls / --walls: straight to the brick walls to smash)
+		wall_room.go()
 	if _opts.has("digsite"):         # (tests, pictures: --digsite straight to the Dig Site)
 		digsite.go()
 	if VoxelTouch.active:
@@ -2843,6 +2849,8 @@ func fire(from: Vector3, dir: Vector3, pellets: int, spread: float, r: float, op
 				wb.shot(wh, d, float(opts.get("wall", 1.0 / 3.0)))   # (a St Kilda or Demolition building: the bricks it hit knocked out)
 			if demolition and demolition.active:
 				demolition.world_shot(wh.get("collider"))            # (Demolition's gas bottles, pumps, tanker: up it goes)
+			if wall_room and wall_room.active:
+				wall_room.world_shot(wh.position, d)                 # (Wall Test: that bit of brick turns to voxels and goes)
 		_tracer_list.append({"a": muzzle, "b": end, "t": 0.06})
 		if best_b:
 			var rr := r

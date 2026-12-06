@@ -136,6 +136,8 @@ func walls() -> VoxelBreakables:
 ## A blow on the St Kilda wall you're looking at, within reach: the bricks within r of where it lands knocked out,
 ## flying back at you at push m/s (nearest: just the one brick). How many (0: no wall there; not in St Kilda).
 func wall_strike(reach: float, r: float, push: float, nearest := false) -> int:
+	if arena.wall_room and arena.wall_room.active:                   # (Wall Test: a swing takes a bite of brick)
+		return arena.wall_room.melee_strike(eye(), look(), reach, r)
 	var wb := walls()
 	if wb == null:
 		return 0

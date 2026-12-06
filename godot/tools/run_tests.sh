@@ -130,6 +130,7 @@ settings_test|script|--save=@save@
 shredder_test|script|--save=@save@
 stkilda_carousel_fling_test|shots|--save=@save@
 voxel_wall_test|script|--nosave
+wall_room_test|script|--nosave
 stkilda_bin_lid_test|script|--nosave
 stkilda_corvette_test|script|--nosave
 stkilda_corvette_shots|shots|-
