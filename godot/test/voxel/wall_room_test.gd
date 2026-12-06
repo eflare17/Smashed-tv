@@ -41,9 +41,10 @@ func _process(dt: float) -> bool:
 				return false
 			room.go()
 			_check(room.active, "travelling there turns it on")
-			_check(room.walls.size() == 2, "both walls are built (%d)" % room.walls.size())
-			_check(arena.player.global_position.distance_to(VoxelWallRoom.AT) < 20.0,
-				"and it stands you in front of them")
+			_check(room.walls.size() == VoxelAlley.COLS * VoxelAlley.ROWS,
+				"the brick side is built out of %d panels you can break" % room.walls.size())
+			_check(arena.player.global_position.distance_to(VoxelWallRoom.AT) < 30.0,
+				"and it stands you at the end of the street")
 			var vox := 0
 			for w in room.walls:
 				vox += w.voxel_count()
@@ -69,7 +70,7 @@ func _process(dt: float) -> bool:
 			if t < 0.3:
 				return false
 			# a swing, the way VoxelMelee.wall_strike reports one
-			var w1: VoxelWall = room.walls[1]
+			var w1: VoxelWall = room.walls[3]
 			var at: Vector3 = w1.to_global((w1.wall_mesh as Mesh).get_aabb().get_center())
 			var from := at + Vector3(0, 0, 1.4)
 			var n: int = room.melee_strike(from, Vector3(0, 0, -1), 2.4, 0.35)

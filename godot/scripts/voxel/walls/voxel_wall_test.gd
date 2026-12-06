@@ -36,7 +36,7 @@ var player: CharacterBody3D
 var env: WorldEnvironment
 var sun: DirectionalLight3D
 var hud: Label
-var _yaw := 0.0
+var _yaw := -PI / 2.0        # looking down the street
 var _pitch := 0.0
 var _fps := 0.0
 var _last_hit_ms := 0.0
@@ -46,8 +46,7 @@ func _ready() -> void:
 	settings = load(SETTINGS) if ResourceLoader.exists(SETTINGS) else VoxelWallSettings.new()
 	_make_env()
 	_make_lights()
-	_make_ground()
-	_make_walls()
+	walls = VoxelAlley.build(self, settings)      # the same street the phone's Wall Test uses
 	_make_player()
 	_make_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -133,50 +132,6 @@ func _make_lights() -> void:
 		add_child(bulb)
 
 
-func _make_ground() -> void:
-	var floor_mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(40, 40)
-	floor_mi.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#3b3a38")
-	m.roughness = 0.95
-	floor_mi.material_override = m
-	add_child(floor_mi)
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(40, 0.4, 40)
-	cs.shape = box
-	cs.position = Vector3(0, -0.2, 0)
-	body.add_child(cs)
-	add_child(body)
-
-
-func _make_walls() -> void:
-	var tex := func(n: String) -> Texture2D:
-		var p := "%s/modular_factory_facade_%s_2k.jpg" % [DIR, n]
-		return load(p) if ResourceLoader.exists(p) else null
-	var i := 0
-	for spec in [[WALL_A, Vector3(-1.7, 0, 0), 0.0], [WALL_B, Vector3(1.7, 0, 0), 0.0]]:
-		if not ResourceLoader.exists(spec[0]):
-			continue
-		var w := VoxelWall.new()
-		w.name = "Wall%d" % i
-		w.wall_id = i
-		w.settings = settings
-		w.wall_mesh = load(spec[0])
-		w.albedo = tex.call("brick_diff")
-		w.normal_map = tex.call("brick_nor_gl")
-		w.orm = tex.call("brick_arm")
-		w.depth_axis = 2
-		w.position = spec[1]
-		w.rotation.y = spec[2]
-		add_child(w)
-		walls.append(w)
-		i += 1
-
-
 func _make_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -187,7 +142,7 @@ func _make_player() -> void:
 	cs.shape = cap
 	cs.position = Vector3(0, 0.85, 0)
 	player.add_child(cs)
-	player.position = Vector3(0, 0.1, 6.0)
+	player.position = VoxelAlley.START
 	add_child(player)
 	cam = Camera3D.new()
 	cam.position = Vector3(0, 1.6, 0)

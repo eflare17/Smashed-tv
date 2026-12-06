@@ -16,7 +16,7 @@ extends Node3D
 ## to Compatibility and you get the walls and the smashing without the fancy light. The HUD line says which.
 
 const AT := Vector3(0.0, 0.0, 4000.0)        # well clear of the arena, St Kilda and Demolition
-const START := Vector3(0.0, 0.05, 6.5)       # where you arrive, looking at the walls
+const START := VoxelAlley.START              # the -x end of the street, looking down it
 const SETTINGS := "res://assets/polyhaven/wall_test_settings.tres"
 const WALL_A := "res://assets/polyhaven/modular_factory_facade/wall_a.res"
 const WALL_B := "res://assets/polyhaven/modular_factory_facade/wall_b.res"
@@ -60,8 +60,7 @@ func build() -> void:
 	settings = load(SETTINGS) if ResourceLoader.exists(SETTINGS) else VoxelWallSettings.new()
 	_make_env()
 	_make_lights()
-	_make_ground()
-	_make_walls()
+	walls = VoxelAlley.build(self, settings)      # the street, both sides of it and its props
 	_make_hud()
 
 
@@ -111,73 +110,11 @@ func _make_lights() -> void:
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_sun.directional_shadow_max_distance = 60.0
 	_sun.light_angular_distance = 0.6
+	# down the length of the alley rather than across it, so the light rakes along the brick and comes
+	# through the gaps between the buildings
 	_sun.rotation = Vector3(deg_to_rad(settings.sun_pitch_deg), deg_to_rad(settings.sun_yaw_deg), 0.0)
 	_sun.shadow_blur = [2.0, 1.0, 0.6][clampi(settings.shadow_quality, 0, 2)]
 	add_child(_sun)
-	for at in [Vector3(-3.4, 2.7, 2.6), Vector3(3.6, 2.4, -1.8)]:
-		var lamp := OmniLight3D.new()
-		lamp.position = at
-		lamp.light_color = settings.lamp_colour
-		lamp.light_energy = settings.lamp_energy
-		lamp.omni_range = 11.0
-		lamp.shadow_enabled = true
-		add_child(lamp)
-		var bulb := MeshInstance3D.new()
-		var sph := SphereMesh.new()
-		sph.radius = 0.07
-		sph.height = 0.14
-		bulb.mesh = sph
-		var gm := StandardMaterial3D.new()
-		gm.emission_enabled = true
-		gm.emission = settings.lamp_colour
-		gm.emission_energy_multiplier = 6.0
-		gm.albedo_color = settings.lamp_colour
-		bulb.material_override = gm
-		bulb.position = at
-		add_child(bulb)
-
-
-func _make_ground() -> void:
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(60, 60)
-	mi.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#3b3a38")
-	m.roughness = 0.95
-	mi.material_override = m
-	add_child(mi)
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(60, 0.4, 60)
-	cs.shape = box
-	cs.position = Vector3(0, -0.2, 0)
-	body.add_child(cs)
-	add_child(body)
-
-
-func _make_walls() -> void:
-	var tex := func(n: String) -> Texture2D:
-		var p := "%s/modular_factory_facade_%s_2k.jpg" % [DIR, n]
-		return load(p) if ResourceLoader.exists(p) else null
-	var i := 0
-	for spec in [[WALL_A, Vector3(-1.7, 0, 0)], [WALL_B, Vector3(1.7, 0, 0)]]:
-		if not ResourceLoader.exists(spec[0]):
-			continue
-		var w := VoxelWall.new()
-		w.name = "Wall%d" % i
-		w.wall_id = i
-		w.settings = settings
-		w.wall_mesh = load(spec[0])
-		w.albedo = tex.call("brick_diff")
-		w.normal_map = tex.call("brick_nor_gl")
-		w.orm = tex.call("brick_arm")
-		w.depth_axis = 2
-		w.position = spec[1]
-		add_child(w)
-		walls.append(w)
-		i += 1
 
 
 func _make_hud() -> void:
@@ -216,7 +153,7 @@ func go() -> void:
 		_hud.visible = true
 	arena.player.global_position = AT + START
 	arena.player.velocity = Vector3.ZERO
-	arena.look_yaw = 0.0        # (looking at the walls: in this game yaw 0 faces -z, and they stand at -z of START)
+	arena.look_yaw = -PI / 2.0  # (down the street: the alley runs along +x, and yaw 0 faces -z)
 	arena.look_pitch = 0.0
 	_prewarm_due = true
 
