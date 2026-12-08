@@ -81,6 +81,21 @@ func _process(dt: float) -> bool:
 		4:
 			if t < 0.3:
 				return false
+			# On the browser and the phone the alley's 51 MB of models are not shipped, so the entry must be
+			# greyed out and refuse to move you -- not fade to black and strand you in an empty room.
+			_check(arena.phone.why_not("walls") == "", "on a PC it is offered")
+			VoxelPhone.pretend_no_walls = true
+			_check(arena.phone.why_not("walls") == "PC version only",
+				"where its models are not shipped it says so (%s)" % arena.phone.why_not("walls"))
+			var where := arena.player.global_position
+			arena.phone.travel("walls")
+			_check(arena.player.global_position.is_equal_approx(where), "and picking it moves you nowhere")
+			VoxelPhone.pretend_no_walls = false
+			step = 5
+			t = 0.0
+		5:
+			if t < 0.3:
+				return false
 			room.home()
 			_check(not room.active, "the phone's Home turns it off")
 			_check(arena.player.global_position.distance_to(_was) < 1.0, "and puts you back where you were")

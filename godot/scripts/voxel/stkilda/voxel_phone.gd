@@ -96,6 +96,7 @@ func is_open() -> bool:
 ## The tests' way to stand in for the web build on a PC: a GDExtension cannot be unloaded once it is loaded, so there
 ## is no other way to check that the Dig Site really is greyed out, and really cannot move you, where it does not
 ## exist. Nothing in the game sets it.
+static var pretend_no_walls := false     # (the tests: a PC cannot be made to look like the web any other way)
 static var pretend_no_digsite := false
 
 ## Why a place can't be gone to at all here, as a line short enough to sit under its name on the phone; "" if it can.
@@ -105,8 +106,13 @@ static var pretend_no_digsite := false
 ## browser game at all (dig_site.go() makes the same test). It was offered there all the same -- picking it faded to
 ## black, ran stkilda.home() and only then flashed "The Dig Site is in the PC version only", by which time, if you had
 ## been in Luna Park, you were standing back in the arena for nothing.
+## Wall Test: the Hidden Alley models are 51 MB and are left out of the browser and Android builds (the apartments
+## facade alone is 270,000 triangles), so there is no alley to travel to there. Offering it anyway would do exactly
+## what the Dig Site used to: fade to black, take you out of wherever you were, and only then admit it.
 func why_not(id: String) -> String:
 	if id == "digsite" and (pretend_no_digsite or not ClassDB.class_exists("DigSiteGrid")):
+		return "PC version only"
+	if id == "walls" and (pretend_no_walls or not ResourceLoader.exists(VoxelWallRoom.WALL_A)):
 		return "PC version only"
 	return ""
 
