@@ -295,7 +295,7 @@ function tree(x, z, kind = 0) {
   cyl(x, z, .28, 1.3, 0, '#7a4a22', 8);
   if (kind === 0) ball(x, z, 1.45, 2.3, '#2e7d32');
   else cone(x, z, 1.15, 4.2, .7, '#2f8f3a');
-  colliders.push({ x, z, r: .7 });
+  colliders.push({ x, z, r: .38, tree: true });
   mmap.push({ x, z, w: 2.6, d: 2.6, top: 3, color: kind ? '#2f8f3a' : '#2e7d32', round: true });
   shadows.push({ x, z, w: 2.4, d: 2.4, h: kind ? 4 : 3.4, round: true });
 }
@@ -776,7 +776,7 @@ function physics(dt) {
         }
         car.x += nx * (pen + .01); car.z += nz * (pen + .01); hit = true;
         const vn = car.vx * nx + car.vz * nz;
-        if (vn < 0) { car.vx -= 1.15 * vn * nx; car.vz -= 1.15 * vn * nz; }
+        if (vn < 0) { const k = c.r ? 1.0 : 1.15; car.vx -= k * vn * nx; car.vz -= k * vn * nz; }
       }
     }
     if (!hit) break;
@@ -890,7 +890,8 @@ function rayFree(cp) { // fraction of the way from the vehicle to cp that is cle
   const len = _d.length(); if (len < .01) return 1; _d.divideScalar(len);
   let tMin = len;
   for (const c of colliders) {
-    const hx = c.r || c.hx, hz = c.r || c.hz, pad = .5;
+    if (c.r) continue; // see through trees and poles
+    const hx = c.hx, hz = c.hz, pad = .5;
     const lo = [c.x - hx - pad, -1, c.z - hz - pad], hi = [c.x + hx + pad, c.top + pad, c.z + hz + pad];
     let t0 = 0, t1 = tMin, ok = true;
     for (let a = 0; a < 3 && ok; a++) {
@@ -1400,8 +1401,9 @@ function frame(dt) {
   const ca = camYaw + orbit;
   if (camMode === 2) want.set(car.x, 46, car.z + 24);
   else { const dist = (camMode === 0 ? 7.2 + sp * .08 : 13 + sp * .1) * act.cam, ht = (camMode === 0 ? 3.1 : 7) * (act.cam > 1 ? 1.3 : 1); want.set(car.x + Math.sin(ca) * dist, ht, car.z + Math.cos(ca) * dist); }
+  if (camMode !== 2) camClip(want); // move the target, not the camera, so it glides instead of jittering
   camPos.lerp(want, Math.min(1, (camMode === 2 ? 4 : 7) * dt));
-  if (camMode !== 2) camClip(camPos);
+  if (camMode !== 2 && rayFree(camPos) < 1) camPos.lerp(want, .5);
   camera.position.copy(camPos);
   if (shake > 0) { camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; shake = Math.max(0, shake - dt * 3); }
   lookAt.set(car.x - Math.sin(car.a) * 2, 1.1 + (act.cam > 1 ? 1.6 : .7), car.z - Math.cos(car.a) * 2);
