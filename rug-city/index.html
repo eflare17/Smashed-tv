@@ -943,18 +943,19 @@ let nextRob = 25, busts = 0;
 function spawnRobber() {
   const far = NODES.map((n, i) => i).filter(i => Math.hypot(NODES[i].x - car.x, NODES[i].z - car.z) > 70 && NODES[i].nb.length > 2);
   const s0 = far[Math.floor(Math.random() * far.length)] ?? 0, n0 = NODES[s0];
-  Object.assign(rob, { on: true, x: n0.x, z: n0.z, vx: 0, vz: 0, hp: 100, mode: 'cruise', prev: s0, stun: 0, far: 0, done: 0 });
-  rob.tgt = n0.nb[Math.floor(Math.random() * n0.nb.length)];
+  Object.assign(rob, { on: true, x: n0.x, z: n0.z, vx: 0, vz: 0, hp: 100, mode: 'cruise', prev: s0, next: null, stun: 0, far: 0, done: 0 });
+  { const o = n0.nb.filter(i => NODES[i].nb.length > 1); rob.tgt = (o.length ? o : n0.nb)[Math.floor(Math.random() * (o.length || n0.nb.length))]; }
   rob.a = Math.atan2(-(NODES[rob.tgt].x - rob.x), -(NODES[rob.tgt].z - rob.z));
   robM.g.visible = true;
   toast(act === VEH.police ? 'Naughty car on the loose! Purple dot on the map.' : 'Naughty car on the loose! Get the police car.');
 }
-function pickNext() {
-  const n = NODES[rob.tgt]; let opts = n.nb.filter(i => i !== rob.prev); if (!opts.length) opts = n.nb;
+function chooseAfter(from, at) { // pick where to go after node `at`, arriving from `from`; avoids dead ends
+  const n = NODES[at]; let opts = n.nb.filter(i => i !== from && NODES[i].nb.length > 1); if (!opts.length) opts = n.nb.filter(i => i !== from); if (!opts.length) opts = n.nb;
   let best = opts[0], bs = -1e9;
-  for (const i of opts) { const m = NODES[i]; const sc = rob.mode === 'flee' ? Math.hypot(m.x - car.x, m.z - car.z) + Math.random() * 25 : Math.random(); if (sc > bs) { bs = sc; best = i; } }
-  rob.prev = rob.tgt; rob.tgt = best;
+  for (const i of opts) { const m = NODES[i]; const sc = rob.mode === 'flee' ? Math.hypot(m.x - car.x, m.z - car.z) - Math.hypot(n.x - car.x, n.z - car.z) * .3 + Math.random() * 18 : Math.random(); if (sc > bs) { bs = sc; best = i; } }
+  return best;
 }
+function pickNext() { const nx = rob.next ?? chooseAfter(rob.prev, rob.tgt); rob.prev = rob.tgt; rob.tgt = nx; rob.next = null; }
 function robberStep(dt) {
   if (PTY.on) { if (rob.on) { rob.on = false; robM.g.visible = false; } return; }
   rob.cool -= dt;
@@ -964,24 +965,33 @@ function robberStep(dt) {
   const dP = Math.hypot(car.x - rob.x, car.z - rob.z);
   if (rob.mode === 'cruise' && dP < 38) { rob.mode = 'flee'; toast('It spotted you! Ram it!'); }
   if (rob.mode === 'flee') { rob.far = dP > 120 ? rob.far + dt : 0; if (rob.far > 8) { toast('The naughty car got away...'); rob.on = false; robM.g.visible = false; nextRob = 25; return; } }
-  const T = NODES[rob.tgt]; if (Math.hypot(T.x - rob.x, T.z - rob.z) < 4) pickNext();
+  const T = NODES[rob.tgt], dT = Math.hypot(T.x - rob.x, T.z - rob.z);
+  if (dT < 3.5) pickNext();
+  else if (dT < 22 && rob.next == null) rob.next = chooseAfter(rob.prev, rob.tgt); // decide the turn early so it can brake for it
   const fx = -Math.sin(rob.a), fz = -Math.cos(rob.a), rx = Math.cos(rob.a), rz = -Math.sin(rob.a);
   let vf = rob.vx * fx + rob.vz * fz, vr = rob.vx * rx + rob.vz * rz;
   if (rob.stun > 0) { rob.stun -= dt; vf *= 1 - 1.5 * dt; }
   else {
-    const want = Math.atan2(-(NODES[rob.tgt].x - rob.x), -(NODES[rob.tgt].z - rob.z));
+    const N = NODES[rob.tgt], want = Math.atan2(-(N.x - rob.x), -(N.z - rob.z));
     const d = angDiff(want, rob.a);
-    rob.a += Math.max(-1, Math.min(1, d * 2.5)) * 2.4 * dt * Math.min(1, Math.abs(vf) / 3 + .3);
-    const top = (rob.mode === 'flee' ? 17 : 9) * (Math.abs(d) > .8 ? .55 : 1) * (.65 + .35 * rob.hp / 100);
-    vf += Math.sign(top - vf) * Math.min(Math.abs(top - vf), 14 * dt);
+    rob.a += Math.max(-1, Math.min(1, d * 3)) * 2.8 * dt * Math.min(1, Math.abs(vf) / 3 + .3);
+    let corner = 1;
+    if (rob.next != null) { const M = NODES[rob.next], turn = Math.abs(angDiff(Math.atan2(-(M.x - N.x), -(M.z - N.z)), want)); const dd = Math.hypot(N.x - rob.x, N.z - rob.z);
+      if (turn > .6 && dd < 16) corner = turn > 2.5 ? .3 : .45; }
+    const top = (rob.mode === 'flee' ? 17 : 9) * Math.min(corner, Math.abs(d) > .8 ? .4 : 1) * (.65 + .35 * rob.hp / 100);
+    vf += Math.sign(top - vf) * Math.min(Math.abs(top - vf), (top < vf ? 26 : 14) * dt);
   }
   vr *= Math.exp(-9 * dt);
   rob.vx = fx * vf + rx * vr; rob.vz = fz * vf + rz * vr;
   rob.x += rob.vx * dt; rob.z += rob.vz * dt;
-  for (const c of colliders) { // keep it out of buildings
-    if (c.r) { const dx = rob.x - c.x, dz = rob.z - c.z, l = Math.hypot(dx, dz), pen = c.r + 1.5 - l; if (pen > 0) { rob.x += dx / l * pen; rob.z += dz / l * pen; } continue; }
+  for (const c of colliders) { // keep it out of buildings (solid, even if pushed deep inside)
+    const R = 1.8;
+    if (c.r) { const dx = rob.x - c.x, dz = rob.z - c.z, l = Math.hypot(dx, dz) || 1, pen = c.r + R - l; if (pen > 0) { rob.x += dx / l * pen; rob.z += dz / l * pen; } continue; }
+    if (Math.abs(rob.x - c.x) > c.hx + R || Math.abs(rob.z - c.z) > c.hz + R) continue;
     const qx = Math.max(c.x - c.hx, Math.min(rob.x, c.x + c.hx)), qz = Math.max(c.z - c.hz, Math.min(rob.z, c.z + c.hz)), dx = rob.x - qx, dz = rob.z - qz, l = Math.hypot(dx, dz);
-    if (l > 1e-4 && l < 1.5) { rob.x += dx / l * (1.5 - l); rob.z += dz / l * (1.5 - l); }
+    if (l > 1e-4) { if (l < R) { rob.x += dx / l * (R - l); rob.z += dz / l * (R - l); } }
+    else { const px = c.hx - Math.abs(rob.x - c.x), pz = c.hz - Math.abs(rob.z - c.z);
+      if (px < pz) rob.x = c.x + Math.sign(rob.x - c.x || 1) * (c.hx + R); else rob.z = c.z + Math.sign(rob.z - c.z || 1) * (c.hz + R); }
   }
 }
 function ramCheck(dt) {
