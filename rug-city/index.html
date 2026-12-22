@@ -1426,5 +1426,33 @@ $('load').remove();
 loop();
 }
 </script>
+<style>
+/* phone on its side: short screen, keep the middle clear for the car */
+@media (orientation: landscape) and (max-height: 600px) {
+  #bar{padding-top:8px}
+  #bar h1{font-size:18px}
+  #bar button{min-height:40px;font-size:13px}
+  #info{top:56px;font-size:12px}
+  #map{top:56px;width:min(24vw,180px)}
+  #map.big{width:min(70vw,560px)}
+  #toast{left:50%;right:auto;transform:translateX(-50%);top:84px;max-width:min(46vw,340px)}
+  #rbar,#pscore{top:10px;width:auto;max-width:min(36vw,300px)}
+  #rbar{width:min(30vw,220px)}
+  #prole{top:44px}
+  #mode{left:12px!important;right:auto;transform:none!important;top:88px;bottom:auto!important;min-height:36px}
+  #swap{bottom:max(14px,env(safe-area-inset-bottom))!important;top:auto}
+  #lbar{bottom:72px}
+  #steer{width:200px;height:72px;bottom:max(14px,env(safe-area-inset-bottom))}
+  #knob{width:54px;height:54px;margin:-27px 0 0 -27px}
+  #pedals,.easy #pedals{bottom:max(14px,env(safe-area-inset-bottom));gap:8px;grid-template-columns:auto auto;grid-template-areas:"sp hb" "br gas"}
+  .easy #pedals{grid-template-areas:"sp hb" "sp br"}
+  #gas{width:78px;height:78px;font-size:16px}
+  #brk{width:64px;height:64px;font-size:13px}
+  #hb{width:112px;height:44px;font-size:13px;align-self:end}
+  #spray{width:70px;height:70px;font-size:13px}
+  .card{padding:12px;gap:7px;max-height:94vh;overflow:auto}
+  .card h2{font-size:26px}
+}
+</style>
 </body>
 </html>
