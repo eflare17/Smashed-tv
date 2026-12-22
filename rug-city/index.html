@@ -291,11 +291,14 @@ function gable(x, z, w, d, y, rh, color, alongX = false) {
 const cyl = (x, z, r, h, y, color, seg = 16, par = statics) => put(par, carpet(new THREE.CylinderGeometry(r, r, h, seg), { color, smooth: true }), x, y + h / 2, z);
 const cone = (x, z, r, h, y, color) => put(statics, carpet(new THREE.ConeGeometry(r, h, 16), { color, smooth: true }), x, y + h / 2, z);
 const ball = (x, z, r, y, color) => put(statics, carpet(new THREE.SphereGeometry(r, 18, 12), { color, smooth: true }), x, y, z);
-function tree(x, z, kind = 0) {
-  cyl(x, z, .28, 1.3, 0, '#7a4a22', 8);
-  if (kind === 0) ball(x, z, 1.45, 2.3, '#2e7d32');
-  else cone(x, z, 1.15, 4.2, .7, '#2f8f3a');
-  colliders.push({ x, z, r: .38, tree: true });
+const treeG = new THREE.Group(); scene.add(treeG); const trees = [];
+function tree(x, z, kind = 0) { // each tree is its own little group so it can be knocked over
+  const g = new THREE.Group(); g.position.set(x, 0, z); treeG.add(g);
+  put(g, carpet(new THREE.CylinderGeometry(.28, .28, 1.3, 8), { color: '#7a4a22', smooth: true }), 0, .65, 0);
+  if (kind === 0) put(g, carpet(new THREE.SphereGeometry(1.45, 14, 10), { color: '#2e7d32', smooth: true }), 0, 2.3, 0);
+  else put(g, carpet(new THREE.ConeGeometry(1.15, 4.2, 14), { color: '#2f8f3a', smooth: true }), 0, 2.8, 0);
+  const c = { x, z, r: .38, tree: true, ti: trees.length }; colliders.push(c);
+  trees.push({ g, c, state: 0, t: 0, ax: new THREE.Vector3() });
   mmap.push({ x, z, w: 2.6, d: 2.6, top: 3, color: kind ? '#2f8f3a' : '#2e7d32', round: true });
   shadows.push({ x, z, w: 2.4, d: 2.4, h: kind ? 4 : 3.4, round: true });
 }
@@ -563,6 +566,7 @@ scene.add(carpet(new THREE.PlaneGeometry(RW * SC, RD * SC).rotateX(-Math.PI / 2)
 // scale the town up; keep pile height and tuft size the same in the world
 statics.scale.setScalar(SC);
 statics.traverse(o => { if (o.isInstancedMesh) { const u = o.material.uniforms; u.uPM.value = 1 / SC; if (u.uLocal.value) u.uTm.value /= SC; } });
+treeG.scale.setScalar(SC); treeG.traverse(o => { if (o.isInstancedMesh) o.material.uniforms.uPM.value = 1 / SC; });
 for (const c of colliders) { c.x *= SC; c.z *= SC; c.top = (c.top || 3.5) * SC; if (c.r) c.r *= SC; else { c.hx *= SC; c.hz *= SC; } }
 // Performance: bake every plain static piece (not signs) into ONE mesh -> 1 draw instead of hundreds
 {
@@ -624,7 +628,7 @@ scene.add(robM.g); robM.g.visible = false;
 const truckM = makeTruck(); scene.add(truckM.g);
 const VEH = {
   car: { m: carM, name: 'car', R: 1.6, cr: 1.05, circ: [-1.05, 1.05], top: 20, acc: 13, turn: 2.6, grip: 11, wr: .46, cam: 1, spawn: { x: -22 * SC, z: 18 * SC, a: -Math.PI / 2 } },
-  police: { m: policeM, name: 'police car', R: 1.6, cr: 1.05, circ: [-1.05, 1.05], top: 24, acc: 16, turn: 2.8, grip: 12, wr: .46, cam: 1, spawn: { x: 28.5 * SC, z: 4.8 * SC, a: Math.PI / 2 } },
+  police: { m: policeM, name: 'police car', R: 1.6, cr: 1.05, circ: [-1.05, 1.05], top: 28, acc: 19, turn: 2.9, grip: 12, wr: .46, cam: 1, spawn: { x: 28.5 * SC, z: 4.8 * SC, a: Math.PI / 2 } },
   truck: { m: truckM, name: 'fire truck', R: 2.5, cr: 1.3, circ: [-2.4, -.8, .8, 2.4], top: 15, acc: 8.5, turn: 1.9, grip: 13, wr: .6, cam: 1.45, spawn: { x: -21 * SC, z: -4.4 * SC, a: -Math.PI / 2 } }
 };
 for (const v of Object.values(VEH)) { v.st = { x: v.spawn.x, z: v.spawn.z, a: v.spawn.a, vx: 0, vz: 0, steer: 0 }; v.m.g.position.set(v.st.x, 0, v.st.z); v.m.g.rotation.y = v.st.a; }
@@ -764,6 +768,7 @@ function physics(dt) {
     for (const off of act.circ) {
       const cx = car.x + fxx * off, cz = car.z + fzz * off, R = act.cr;
       for (const c of list) {
+        if (c.dead) continue;
         let nx, nz, pen;
         if (c.r) { const dx = cx - c.x, dz = cz - c.z, l = Math.hypot(dx, dz); pen = c.r + R - l; if (pen <= 0) continue; nx = dx / (l || 1); nz = dz / (l || 1); }
         else {
@@ -774,6 +779,7 @@ function physics(dt) {
             if (px < pz) { nx = Math.sign(cx - c.x) || 1; nz = 0; pen = px + R; } else { nz = Math.sign(cz - c.z) || 1; nx = 0; pen = pz + R; } }
           else { pen = R - l; if (pen <= 0) continue; nx = dx / l; nz = dz / l; }
         }
+        if (c.tree) { const hitSp = -(car.vx * nx + car.vz * nz); if (hitSp > 6.5) { knockTree(c.ti, -nx, -nz, false); car.vx *= .82; car.vz *= .82; continue; } }
         car.x += nx * (pen + .01); car.z += nz * (pen + .01); hit = true;
         const vn = car.vx * nx + car.vz * nz;
         if (vn < 0) { const k = c.r ? 1.0 : 1.15; car.vx -= k * vn * nx; car.vz -= k * vn * nz; }
@@ -979,13 +985,14 @@ function robberStep(dt) {
     let corner = 1;
     if (rob.next != null) { const M = NODES[rob.next], turn = Math.abs(angDiff(Math.atan2(-(M.x - N.x), -(M.z - N.z)), want)); const dd = Math.hypot(N.x - rob.x, N.z - rob.z);
       if (turn > .6 && dd < 16) corner = turn > 2.5 ? .3 : .45; }
-    const top = (rob.mode === 'flee' ? 17 : 9) * Math.min(corner, Math.abs(d) > .8 ? .4 : 1) * (.65 + .35 * rob.hp / 100);
+    const top = (rob.mode === 'flee' ? 12.5 : 8) * Math.min(corner, Math.abs(d) > .8 ? .4 : 1) * (.65 + .35 * rob.hp / 100);
     vf += Math.sign(top - vf) * Math.min(Math.abs(top - vf), (top < vf ? 26 : 14) * dt);
   }
   vr *= Math.exp(-9 * dt);
   rob.vx = fx * vf + rx * vr; rob.vz = fz * vf + rz * vr;
   rob.x += rob.vx * dt; rob.z += rob.vz * dt;
   for (const c of colliders) { // keep it out of buildings (solid, even if pushed deep inside)
+    if (c.dead) continue;
     const R = 1.8;
     if (c.r) { const dx = rob.x - c.x, dz = rob.z - c.z, l = Math.hypot(dx, dz) || 1, pen = c.r + R - l; if (pen > 0) { rob.x += dx / l * pen; rob.z += dz / l * pen; } continue; }
     if (Math.abs(rob.x - c.x) > c.hx + R || Math.abs(rob.z - c.z) > c.hz + R) continue;
@@ -1033,6 +1040,22 @@ function robberVisual(dt) {
   puffStep(dt);
 }
 
+// ---------- knock-over trees ----------
+function knockTree(i, dx, dz, net) {
+  const T = trees[i]; if (!T || T.state) return;
+  T.state = 1; T.t = 0; T.c.dead = true; T.ax.set(dz, 0, -dx).normalize();
+  puff(T.c.x, 1.2, T.c.z, 5); shake = Math.max(shake, .35);
+  if (!net && PTY.on) { if (PTY.role === 'host') send({ t: 'ev', k: 'tree', i, dx, dz }); else send({ t: 'tree', i, dx, dz }); }
+}
+function treeStep(dt) {
+  for (const T of trees) {
+    if (!T.state) continue; T.t += dt;
+    if (T.state === 1) { const a = Math.min(1, T.t / .7); T.g.quaternion.setFromAxisAngle(T.ax, a * a * 1.45); if (T.t > 6) { T.state = 2; T.t = 0; } }
+    else if (T.state === 2) { T.g.scale.setScalar(Math.max(.01, 1 - T.t / .6)); if (T.t > .6) { T.g.visible = false; T.state = 3; T.t = 0; } }
+    else if (T.state === 3 && T.t > 40) { T.state = 4; T.t = 0; T.g.visible = true; T.g.quaternion.identity(); T.g.scale.setScalar(.01); }
+    else if (T.state === 4) { T.g.scale.setScalar(Math.min(1, T.t / .5)); if (T.t > .5) { T.state = 0; T.c.dead = false; } }
+  }
+}
 // ================= PARTY MODE (online, up to 8, cops vs robbers) =================
 // Host-relay star over PeerJS (same broker + Metered relay as Smashed TV).
 // Each phone drives its own car; the host keeps score, health, presents and the clock.
@@ -1056,7 +1079,7 @@ const pstat = (t, bad) => { const e = $('pstat'); e.textContent = t; e.className
 const makePoliceCar = () => { let bar = []; const m = makeCar('#f4f4f4', '#1d3fd0', (g, cb) => { bar = [cb(.6, .24, .42, '#ff2a1a', -.36, 2.0, .25), cb(.6, .24, .42, '#1d3fd0', .36, 2.0, .25)]; cb(2.02, .25, 1.6, '#1d3fd0', 0, .95, -.1); }); m.bar = bar; return m; };
 const makeNaughtyCar = () => makeCar('#8a2be2', '#151515', (g, cb) => { cb(.5, .78, 3.72, '#f2c21b', 0, .82, 0); cb(1.4, .12, .5, '#151515', 0, 1.15, -1.6); });
 const naughtyM = makeNaughtyCar(); scene.add(naughtyM.g);
-VEH.naughty = { m: naughtyM, name: 'firebug car', R: 1.6, cr: 1.05, circ: [-1.05, 1.05], top: 22, acc: 17, turn: 3.0, grip: 12, wr: .46, cam: 1, spawn: { x: HIDE.x, z: HIDE.z, a: 0 } };
+VEH.naughty = { m: naughtyM, name: 'firebug car', R: 1.6, cr: 1.05, circ: [-1.05, 1.05], top: 21, acc: 14, turn: 3.0, grip: 12, wr: .46, cam: 1, spawn: { x: HIDE.x, z: HIDE.z, a: 0 } };
 VEH.naughty.st = { x: HIDE.x + 9, z: HIDE.z, a: 0, vx: 0, vz: 0, steer: 0 }; naughtyM.g.position.set(VEH.naughty.st.x, 0, VEH.naughty.st.z);
 vlist.push(VEH.naughty);
 const TEAMVEH = { cops: () => VEH.police, fire: () => VEH.truck, bugs: () => VEH.naughty };
@@ -1141,6 +1164,7 @@ function hostRecv(id, d) {
   }
   if (!pl) return;
   if (d.t === 'st') pl.st = d.s;
+  else if (d.t === 'tree') { const ev = { t: 'ev', k: 'tree', i: d.i, dx: d.dx, dz: d.dz }; send(ev); clientRecv(ev); }
   else if (d.t === 'team' && !PTY.started) { pl.team = nextRole(pl.team); send(lobbyMsg()); renderLobby(); }
   else if (d.t === 'hit') hostHit(id, d);
   else if (d.t === 'light') hostLight(id, d.s);
@@ -1230,6 +1254,7 @@ function onEvent(e) {
     if (e.target === PTY.me) { busted = false; document.documentElement.classList.remove('busted'); spawnMe(); }
   } else if (e.k === 'lit') toast(e.by === PTY.me ? 'You lit ' + siteName(e.s) + '! Keep it burning 45s' : nameOf(e.by) + ' set fire to ' + siteName(e.s) + '!');
   else if (e.k === 'out') toast((e.by ? nameOf(e.by) : 'Someone') + ' put out ' + siteName(e.s) + '! +1 City');
+  else if (e.k === 'tree') knockTree(e.i, e.dx, e.dz, true);
   else if (e.k === 'burnt') toast(siteName(e.s) + ' burnt down! +1 Firebugs');
 }
 let busted = false;
@@ -1390,6 +1415,7 @@ function frame(dt) {
   { const cs = shared.uCS.value; let i = 0; cs[i++].set(car.x, car.z); for (const v of others()) if (i < 12) cs[i++].set(v.st.x, v.st.z); if (i < 12) cs[i++].set(rob.on ? rob.x : 999, rob.on ? rob.z : 999);
     if (PTY.on) for (const pl of remotes()) if (pl.disp && i < 12) cs[i++].set(pl.disp.x, pl.disp.z); while (i < 12) cs[i++].set(999, 999); }
   robberVisual(dt);
+  treeStep(dt);
   partyFrame(dt);
   fireUpdate(dt, ca0());
 
@@ -1423,7 +1449,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 setQ(qi); setMode(easy); reset(); camPos.set(car.x + 8, 3, car.z);
-window.__rug = { P: PTY, hostStart, hostParty, joinParty, partyFrame, myPl, get act() { return act; }, get car() { return car; }, rob, spawnRobber, NODES, physics, VEH, rigs, sites, swapVehicle, fireUpdate, startFire, keys, SC, colliders };
+window.__rug = { trees, P: PTY, hostStart, hostParty, joinParty, partyFrame, myPl, get act() { return act; }, get car() { return car; }, rob, spawnRobber, NODES, physics, VEH, rigs, sites, swapVehicle, fireUpdate, startFire, keys, SC, colliders };
 $('load').remove();
 loop();
 }
