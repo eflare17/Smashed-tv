@@ -223,7 +223,8 @@ V3.buildKilda = K => {
     // (a zone's face: which way you've got to be looking for it to say its name)
     MSG.t = Math.max(0, MSG.t - dt); let zn = null; for (const q of ZONES) if (inB(q.box, x, z) && (q.face === undefined || Math.cos(V3.yaw - q.face) > .2)) zn = q; if (zn && zn.n !== sign.n) { sign.n = zn.n; sign.t = 3; } sign.t = Math.max(0, sign.t - dt); was = pl; };
   // the tram bell, as you arrive at either end
-  { let last = '', told = 0; setInterval(() => { const p = localMe(), pl = p ? (isK(p) ? 'k' : p.x > 3000 ? 's' : 'l') : ''; if ((last === 'k' && pl === 's') || (last === 's' && pl === 'k')) bell(); if (last !== 'k' && pl === 'k' && told++ < 2) setTimeout(() => say(touchSeen ? "THE BAY'S BEHIND YOU. DRAG THE ROUND ARROW TO LOOK" : "THE BAY'S BEHIND YOU. HOLD K OR L TO LOOK ROUND", 6), 1500); last = pl; }, 120); }
+  { const HINT = "THE BAY'S BEHIND YOU", atStop = () => { const p = localMe(); return isK(p) && !V3.busy && Math.hypot(mx(p.x) - STOP.kilda[0], mz(p.y) - STOP.kilda[1]) < 9; }; let last = '', told = 0; setInterval(() => { if (MSG.t > 0 && MSG.s.startsWith(HINT) && !atStop()) MSG.t = 0;       // (only by the tram stop)
+    const p = localMe(), pl = p ? (isK(p) ? 'k' : p.x > 3000 ? 's' : 'l') : ''; if ((last === 'k' && pl === 's') || (last === 's' && pl === 'k')) bell(); if (last !== 'k' && pl === 'k' && told++ < 2) setTimeout(() => atStop() && say(touchSeen ? HINT + '. DRAG THE ROUND ARROW TO LOOK' : HINT + '. HOLD K OR L TO LOOK ROUND', 6), 1500); last = pl; }, 120); }
 
   // ---------- camera: never tilts by hand. It comes down lower as it swings round to look at the bay, so you get the sky
   K0.cam = (pl, me, lvl) => { const s = V3.seats[me.id], x = s ? s.x : mx(me.x), z = s ? s.z : mz(me.y), ff = cl((Math.abs(V3.yaw) - .5) / .7, 0, 1), bk = (1 - Math.cos(V3.yaw)) / 2, zm = lvl === 0 ? 1.4 : lvl === 1 ? 1 : .72, C = (a, b, v, e) => a + e > b - e ? (a + b) / 2 : cl(v, a - e * ff, b + e * ff);
