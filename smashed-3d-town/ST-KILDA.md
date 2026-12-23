@@ -181,7 +181,8 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - `ONLY=` is now set before the page loads. Before that it often built every part anyway, so one part's fault showed up in everyone's pictures.
 - Weight is handled in the toolkit (`slim` in kilda.js), not place by place. Before it, 11 of 17 views were over the limit (the park gate was 1.25 million triangles). After it, all 19 views measured were inside, the park gate the heaviest at 604 calls and 594 thousand.
 - The real photos couldn't be opened from this machine: its network settings block Wikipedia, Wikimedia and the other photo sites tried. Places were built from written descriptions, map data and search summaries. Comparing with real photos is still to do.
-- Tyson saw the first laughing face (a ginger showman in a straw hat) and wanted it more like the one he made in his voxel game. Being redone from that: cream moon face, sunburst, red, yellow and blue towers with silver domes. The sign still says MOONY PARK.
+- Tyson saw the first laughing face (a ginger showman in a straw hat) and wanted it more like the one he made in his voxel game. It's been redone from that: cream moon face, sunburst, red, yellow and blue towers with silver domes, laughing more than his did. The sign says MOONY PARK.
+- The fan of black rays out the front stops at the kerb. His is a half circle 14 m deep; here the road and the tram tracks are in the way.
 - Anything between the camera and Jared goes see-through just around him, and anything looming right at the camera fades out (`addPeek` in `src/head.js`). It works by itself on every normal material; put `noPeek: true` in a material's `userData` to leave it out.
 - Beat someone at the eating contest and they're too full to go again for 5 minutes, so nobody can farm Nanna Vera.
 - A building that ducks out of the way leaves its flat roof on the ground on purpose, as in Shepparton: it shows where the walls still are.
@@ -189,8 +190,7 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 
 ## Still to fix (lead's list for joining up)
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
-- On an upright phone the fun park's front view cuts off the outside of both towers.
-- The first few seconds of the coaster ride go through posts close to the camera.
+- Coaster: for the first second or two of the outside shot your car's still behind the station posts. The outside shot hasn't been looked at on an upright phone.
 - A guest halfway through the laughing clowns when a run starts probably loses the $5. Not tested.
 - Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
