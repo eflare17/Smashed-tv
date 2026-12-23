@@ -192,12 +192,17 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Nobody keeps a seat they're not in (`tidySeats` in `kilda.js`): someone who dropped out mid-ride used to come back to doors that wouldn't open. `kilda-drop.js` tests it.
 - Life painted two crossings on the road, at x 55 and x -61.3, for the people waiting to cross.
 - If a run starts while you're halfway through a paid game, nobody's paid. His game wipes everyone's coins at the start of a run anyway, so nothing's lost, and the host can't carry winnings in.
+- On the coaster, the carousel and the crowd carry your eyes lag too, so what whizzes past turns into soft streaks. You and what you're riding stay sharp. Any ride can have it: put `lag: .13` (seconds) in `V.start({ ... })`, and `sharp: [x, z, how far round]` in metres to say what stays clear. The coaster has its own, in `kilda-park.js`.
+- Fast trains on the coaster smear into one ribbon of their own colours when they cross your view, the way the trams do.
+- Swat at nothing in the chips game and you can't swat for a bit, longer each time. Hammering the keys without looking used to make money; now it loses about $5 a go, and playing it carefully still makes about $7.
+- Behind the gardens and the clock there's a back street of flats, terraces, a hotel and a milk bar. You can't walk to it. It's there so the world doesn't stop at a black edge.
+- When a palm's top folds out of your way, its trunk goes down to a stump with it.
+- The game draws 260 units deep. On an upright phone zoomed right out the camera sits further back than that, so in St Kilda it stretches to fit (`reach` in `kilda.js`), and goes back when you leave.
 
 ## Still to fix (lead's list for joining up)
-- From mid-beach looking west, the baths are a flat purple shape in the haze.
-- Coaster: for the first second or two of the outside shot your car's still behind the station posts. The outside shot hasn't been looked at on an upright phone.
-- Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
-- Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
-- The pub: while you're being carried the metres sign covers part of the band's name; when the building sinks there's a flat dark floor where it stood.
+- On an upright phone facing the bay, the bottom quarter of the picture is plain dark ground.
+- The gulls going for Kev's chips: one square of the picture in 1296 can flash 4 times a second when several cross in the same spot.
+- Coaster on an upright phone: one square in 1296 goes over 3 a second, twice, for a quarter of a second or less.
+- Turning the camera fast makes lights slide past quicker than 3 a second. Nothing's blinking, but it hasn't been compared with High Street.
 - Nobody has heard any of the sound: band, organ, laughs, waves, bell, gulls, buskers, chatter. Loudness is only measured.
 - People brush through each other and the bin chickens now and then. With two players side by side, a walker can step round a different side on each screen for a moment.

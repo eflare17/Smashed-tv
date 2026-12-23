@@ -338,7 +338,7 @@ V3.kildaParts.push({ name: 'park', box: [34, -48, 84, 3], far: 70, replaces: ['p
   const poor = p => (p && p.coins || 0) < PRICE;
   V.door({ at: GATE, r: 2.3, when: p => !poor(p), label: 'MOONY PARK: PAY $20', go: (p, h) => { if (h.cash(-PRICE)) h.to(59, -10.2, -1); } });
   V.act({ at: GATE, r: 2.3, when: poor, label: p => 'ENTRY IS $20. YOU HAVE $' + (p.coins || 0), go: p => { V.say('NOT ENOUGH CASH: IT COSTS $20 TO GET IN', 3); ha(5, .09); } });
-  V.door({ at: [59, -7.3], r: 2.6, label: 'LEAVE MOONY PARK', go: (p, h) => h.to(59, 5.3, 1) });
+  V.door({ at: [59, -7.3], r: 2.6, label: 'LEAVE MOONY PARK', go: (p, h) => h.to(59, 7.3, 1) });
   V.zone('MOONY PARK', [34, -48, 84, -6.6]); V.cam([34, -48, 84, -6.6], { D: 54, p: .33, pb: .14, y: 5.2, rg: 12, clamp: [46, -38, 72, -11] });
   const FC = V.cam([39, 3.5, 79, 22.5], { D: 100, p: .085, pb: .15, y: 17, rg: 24 });         // out the front it steps right back, so you can see the whole face
 

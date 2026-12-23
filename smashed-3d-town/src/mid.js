@@ -112,7 +112,7 @@ function put(Q,x,y,w,h,dz,glow,front){
 
 // ---------- camera
 const tgt=V(0,1,0),cs={v:50,p:.7};let snap=true,shake=0;
-function camera(w,dt){camera0(w,dt);if(api.tripCam)api.tripCam(w,dt);if(api.kildaCam&&place[0]==='k')api.kildaCam(cam,root,mF,dt);api.camPos=cam.position;const g=api.dbg;if(g){cam.position.set(...g.p);cam.lookAt(...g.t);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();root.fog.near=900;root.fog.far=1000;mF.uniforms.rg.value=400}}
+function camera(w,dt){if(api.turnKeys)api.turnKeys(dt);camera0(w,dt);if(api.tripCam)api.tripCam(w,dt);if(api.kildaCam&&place[0]==='k')api.kildaCam(cam,root,mF,dt);api.camPos=cam.position;const g=api.dbg;if(g){cam.position.set(...g.p);cam.lookAt(...g.t);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();root.fog.near=900;root.fog.far=1000;mF.uniforms.rg.value=400}}
 let ny=null;
 // the rooms: whatever's on a wall goes when the camera's on the far side of it
 const WALLS=new Map();function wallSets(G){let q=WALLS.get(G);if(q&&q.len===G.children.length)return q;if(q)for(const k of 'nwe')for(const o of q[k])o.visible=true;q={n:[],w:[],e:[],len:G.children.length};const b=new THREE.Box3(),ok=P.southL===undefined?[]:[P.southL,P.southA];for(const o of G.children){if(ok.includes(o))continue;if(shafts.includes(o)||(P.beams&&o.material&&o.material.isShaderMaterial&&o.position.z<z0+2)){q.n.push(o);continue}b.setFromObject(o);if(b.isEmpty()||b.max.y<1.4)continue;if(b.max.z<z0+3.7)q.n.push(o);else if(b.max.x<x0+3.4)q.w.push(o);else if(b.min.x>x1-2.6)q.e.push(o)}WALLS.set(G,q);return q}

@@ -289,7 +289,7 @@ function put(Q,x,y,w,h,dz,glow,front){
 
 // ---------- camera
 const tgt=V(0,1,0),cs={v:50,p:.7};let snap=true,shake=0;
-function camera(w,dt){camera0(w,dt);if(api.tripCam)api.tripCam(w,dt);if(api.kildaCam&&place[0]==='k')api.kildaCam(cam,root,mF,dt);api.camPos=cam.position;const g=api.dbg;if(g){cam.position.set(...g.p);cam.lookAt(...g.t);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();root.fog.near=900;root.fog.far=1000;mF.uniforms.rg.value=400}}
+function camera(w,dt){if(api.turnKeys)api.turnKeys(dt);camera0(w,dt);if(api.tripCam)api.tripCam(w,dt);if(api.kildaCam&&place[0]==='k')api.kildaCam(cam,root,mF,dt);api.camPos=cam.position;const g=api.dbg;if(g){cam.position.set(...g.p);cam.lookAt(...g.t);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();root.fog.near=900;root.fog.far=1000;mF.uniforms.rg.value=400}}
 let ny=null;
 // the rooms: whatever's on a wall goes when the camera's on the far side of it
 const WALLS=new Map();function wallSets(G){let q=WALLS.get(G);if(q&&q.len===G.children.length)return q;if(q)for(const k of 'nwe')for(const o of q[k])o.visible=true;q={n:[],w:[],e:[],len:G.children.length};const b=new THREE.Box3(),ok=P.southL===undefined?[]:[P.southL,P.southA];for(const o of G.children){if(ok.includes(o))continue;if(shafts.includes(o)||(P.beams&&o.material&&o.material.isShaderMaterial&&o.position.z<z0+2)){q.n.push(o);continue}b.setFromObject(o);if(b.isEmpty()||b.max.y<1.4)continue;if(b.max.z<z0+3.7)q.n.push(o);else if(b.max.x<x0+3.4)q.w.push(o);else if(b.min.x>x1-2.6)q.e.push(o)}WALLS.set(G,q);return q}
@@ -424,6 +424,9 @@ addEventListener('pointerdown',e=>{if(e.target.id!=='game'||camOff())return;cons
 addEventListener('pointermove',e=>{if(!cd||cd.id!==e.pointerId)return;const dx=e.clientX-cd.x,dy=e.clientY-cd.y;cd.m+=Math.hypot(dx,dy);cd.x=e.clientX;cd.y=e.clientY;if(cd.m>6)turn(dx,cd.k);stop(e)},true);
 for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(!cd||cd.id!==e.pointerId)return;if(cd.m<=6&&n==='pointerup')api.recentre();cd=null;stop(e)},true);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='x'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||camOff()||(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]')))return;api.recentre()});
+// K and L turn it too, for as long as you hold them
+const tk={};addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((k!=='k'&&k!=='l')||e.ctrlKey||e.metaKey||e.altKey||camOff()||(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]')))return;tk[k]=1});addEventListener('keyup',e=>{delete tk[e.key.toLowerCase()]});addEventListener('blur',()=>{delete tk.k;delete tk.l});
+api.turnKeys=dt=>{const d=(tk.k?1:0)-(tk.l?1:0);if(d&&!camOff())api.yawT+=d*Math.min(dt,.05)*1.5};
 let drag=null;addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===2&&e.target.id==='game'&&!camOff()){drag={x:e.clientX,y:e.clientY};e.stopImmediatePropagation();e.preventDefault()}},true);
 addEventListener('pointermove',e=>{if(drag&&e.pointerType==='mouse'){if(!(e.buttons&2)){drag=null;return}turn(e.clientX-drag.x,.004);drag={x:e.clientX,y:e.clientY}}},true);
 addEventListener('pointerup',e=>{if(e.button===2)drag=null},true);addEventListener('contextmenu',e=>{if(e.target.id==='game')e.preventDefault()});

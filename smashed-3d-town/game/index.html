@@ -9265,7 +9265,7 @@ const HELP_PAD = [
 const HELP_KEYS = [
   ['W A S D', 'Move'], ['Mouse', 'Aim  (first person: look)'], ['Click (hold)', 'Fire'],
   ['Shift', 'Dive roll'], ['E', 'Use: pick up, sit, eat, play, pull, throw'], ['1 – 6', 'Change weapon'],
-  ['Enter', 'Start the run'], ['R', 'Restart'], ['V', 'First person'], ['Z', 'Zoom'], ['X', 'Camera back to normal  (drag with right-click to turn it)'], ['Tab', 'Show / hide this list'],
+  ['Enter', 'Start the run'], ['R', 'Restart'], ['V', 'First person'], ['Z', 'Zoom'], ['K  /  L', 'Turn the camera  (or drag with right-click)'], ['X', 'Camera back to normal'], ['Tab', 'Show / hide this list'],
   ['At the card table', 'B deal,  H hit,  T stand'], ['P', 'Add a player 2 on this keyboard (arrows + space)'],
   ['On the trampoline', 'Shift: bounce higher,  E: climb off  (up high: jump off)'],
   ['At the barbecue', 'E: light it, turn it up, off;  cook a snag, take it, eat it'],
@@ -10473,13 +10473,14 @@ function lobbyLabel(w, p) {
   if (NPC_GOTH.carrier < 0 && canCarry(w, p)) return 'PICK UP';
   return null;
 }
+V3.hs = () => { if (!touchSeen || Math.min(innerWidth, innerHeight) > 600) return 1; return innerWidth < innerHeight ? 2 : 1.3; };
 function carryButton() {
   const client = net.role === 'client', w = client ? net.view : world, p = client ? (w && w.players.find(q => q.id === 1)) : world.players[0];
   if (!w || !p) return null;
   let label = null;
   if (w.started && w.goth && !w.over && p.alive) label = w.goth.carrier === p.id ? 'PUT DOWN' : protCanCarry(w, p) ? 'PICK UP' : null;   // b294: Protect Gothica
   else label = lobbyLabel(w, p);
-  return label ? { x: ARENA.w - 62, y: ARENA.h - ARENA.wall - 70 - 48, r: 34, label } : null;
+  const S = V3.hs(); return label ? { x: ARENA.w - 62 - (S - 1) * 30, y: ARENA.h - ARENA.wall - 70 - 48 - (S - 1) * 44, r: 34 * S, label, S } : null;
 }
 // b326: on the trampoline, on a phone: JUMP, just above the E button (the roll button does it otherwise)
 function trampJumpButton() { const me = localMe(); return me && me.tramp && touchSeen ? { x: ARENA.w - 62, y: ARENA.h - ARENA.wall - 70 - 48 - 80, r: 30 } : null; }
@@ -10500,7 +10501,7 @@ function drawCarryButton() {
   ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#f7a8ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
-  { const W = b.label.split(' '), L = []; for (const q of W) { const k = L.length - 1; if (k >= 0 && (L[k] + ' ' + q).length <= 9) L[k] += ' ' + q; else L.push(q); } if (b.label.length <= 9) { L.length = 0; L.push(b.label); } if (L.length > 2) ctx.font = 'bold 10px ui-sans-serif, system-ui, sans-serif'; L.forEach((q, i) => ctx.fillText(q, b.x, b.y + (i - (L.length - 1) / 2) * (L.length > 2 ? 11 : 13))); }
+  ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.S || 1, b.S || 1); ctx.translate(-b.x, -b.y); { const W = b.label.split(' '), L = []; for (const q of W) { const k = L.length - 1; if (k >= 0 && (L[k] + ' ' + q).length <= 9) L[k] += ' ' + q; else L.push(q); } if (b.label.length <= 9) { L.length = 0; L.push(b.label); } if (L.length > 2) ctx.font = 'bold 10px ui-sans-serif, system-ui, sans-serif'; L.forEach((q, i) => ctx.fillText(q, b.x, b.y + (i - (L.length - 1) / 2) * (L.length > 2 ? 11 : 13))); } ctx.restore();
   ctx.textBaseline = 'alphabetic';
 }
 function toggleCarry(w) { lobbyAction(w, w.players[0]); }
@@ -13799,7 +13800,7 @@ function renderBase3D(w, hudRight) {
     V3.over(p.x, foot(p), dzp);
     if (p === localPlayer() && !w.started && !p.sit && !V3.pool.t && !V3.fp && !V3.busy) {            // what E does here
       const lab = lobbyLabel(w, p);
-      if (lab) { const ty = p.y - 88 - dzp; ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(actKey() + ': ' + lab, p.x, ty); ctx.fillStyle = '#ffe7b0'; ctx.fillText(actKey() + ': ' + lab, p.x, ty); ctx.textAlign = 'left'; }
+      if (lab) { const S = V3.hs(), ty = p.y - 88 - dzp - (S - 1) * 6; ctx.font = `bold ${S > 1.5 ? 24 : 12 * S}px ui-sans-serif, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * S; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(actKey() + ': ' + lab, p.x, ty); ctx.fillStyle = '#ffe7b0'; ctx.fillText(actKey() + ': ' + lab, p.x, ty); ctx.textAlign = 'left'; }
     }
     // everything hung over his head rides up the tower with him
     ctx.save();
@@ -15124,7 +15125,7 @@ function startGame() {
     p.food = 0;                          // b330: no snags in the run
     p.can = 0;                           // b332: or the watering can
     if (p.tramp || p.air) { p.tramp = 0; p.air = null; p.tz = 0; p.tv = 0; if (!p.dive) p.dz = 0; }   // b326: off the trampoline
-    if (inYard(p)) { p.x = BACK_DOOR.x; p.y = ARENA.h - ARENA.wall - T.radius - 6; p.vx = p.vy = 0; }   // b322: in from the yard
+    if (inYard(p)) { p.x = BACK_DOOR.x - (p === world.players[1] ? 46 : 0); p.y = ARENA.h - ARENA.wall - T.radius - 6; p.vx = p.vy = 0; }   // b322: in from the yard
     p.coins = T.testCash;                // 0 in the real game; a slider for testing
     p.rockets = 0; p.dump = 0; p.buy = 0;
     p.hp = T.playerHp;

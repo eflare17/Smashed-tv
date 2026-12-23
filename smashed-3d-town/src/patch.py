@@ -157,6 +157,15 @@ r("    if (p.npc) {                                       // no ring, tips or ba
 r("function lobbyInside(x, y) { return ","function lobbyInside(x, y) { if (x > 30000) return V3.kilda.air(x, y); return ")
 r("  ctx.fillText(b.label, b.x, b.y);\n  ctx.textBaseline = 'alphabetic';","  { const W = b.label.split(' '), L = []; for (const q of W) { const k = L.length - 1; if (k >= 0 && (L[k] + ' ' + q).length <= 9) L[k] += ' ' + q; else L.push(q); } if (b.label.length <= 9) { L.length = 0; L.push(b.label); } if (L.length > 2) ctx.font = 'bold 10px ui-sans-serif, system-ui, sans-serif'; L.forEach((q, i) => ctx.fillText(q, b.x, b.y + (i - (L.length - 1) / 2) * (L.length > 2 ? 11 : 13))); }\n  ctx.textBaseline = 'alphabetic';")
 r("  if (V3.tripNear && V3.tripNear(p)) return V3.tripLabel(p);","  if (V3.busy && p === localPlayer()) return null; if (V3.tripNear && V3.tripNear(p)) return V3.tripLabel(p);")
+# --- what E does, big enough to read and hit on a phone (the writing over his head and the round button). V3.hs: 1 on a computer
+r("function carryButton() {","V3.hs = () => { if (!touchSeen || Math.min(innerWidth, innerHeight) > 600) return 1; return innerWidth < innerHeight ? 2 : 1.3; };\nfunction carryButton() {")
+r("return label ? { x: ARENA.w - 62, y: ARENA.h - ARENA.wall - 70 - 48, r: 34, label } : null;","const S = V3.hs(); return label ? { x: ARENA.w - 62 - (S - 1) * 30, y: ARENA.h - ARENA.wall - 70 - 48 - (S - 1) * 44, r: 34 * S, label, S } : null;")
+r("const ty = p.y - 88 - dzp; ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3;","const S = V3.hs(), ty = p.y - 88 - dzp - (S - 1) * 6; ctx.font = `bold ${S > 1.5 ? 24 : 12 * S}px ui-sans-serif, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * S;")
+r("  { const W = b.label.split(' '), L = [];","  ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.S || 1, b.S || 1); ctx.translate(-b.x, -b.y); { const W = b.label.split(' '), L = [];")
+r("ctx.fillText(q, b.x, b.y + (i - (L.length - 1) / 2) * (L.length > 2 ? 11 : 13))); }","ctx.fillText(q, b.x, b.y + (i - (L.length - 1) / 2) * (L.length > 2 ? 11 : 13))); } ctx.restore();")
+# --- two players starting a run from outside: side by side, not one on top of the other
+r("if (inYard(p)) { p.x = BACK_DOOR.x;","if (inYard(p)) { p.x = BACK_DOOR.x - (p === world.players[1] ? 46 : 0);")
+# --- the help list
 # --- page
 r("  const stage = document.getElementById('stage');\n  const req = stage.requestFullscreen","  const stage = document.documentElement;\n  const req = stage.requestFullscreen")
 r("<title>","<title>",1)
@@ -210,7 +219,7 @@ glue="""
 k=s.rindex("</body>");s=s[:k]+glue.lstrip('\n')+s[k+7:]
 z="['Z', 'Zoom'], "
 assert s.count(z)==1
-s=s.replace(z,z+"['X', 'Camera back to normal  (drag with right-click to turn it)'], ")
+s=s.replace(z,z+"['K  /  L', 'Turn the camera  (or drag with right-click)'], ['X', 'Camera back to normal'], ")
 h=s.index("const gfx = mk('button'");s=s[:h].replace('V3.live','V3.drawing')+s[h:]
 s=s.replace("  if (v) v.hidden = !on;\n","  if (v) v.hidden = !on;\n  V3.drawing = on;\n")
 bd="    if (d.t === 'beard' && net.role === 'host') {";assert s.count(bd)==1

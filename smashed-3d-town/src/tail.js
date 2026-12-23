@@ -89,6 +89,9 @@ addEventListener('pointerdown',e=>{if(e.target.id!=='game'||camOff())return;cons
 addEventListener('pointermove',e=>{if(!cd||cd.id!==e.pointerId)return;const dx=e.clientX-cd.x,dy=e.clientY-cd.y;cd.m+=Math.hypot(dx,dy);cd.x=e.clientX;cd.y=e.clientY;if(cd.m>6)turn(dx,cd.k);stop(e)},true);
 for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(!cd||cd.id!==e.pointerId)return;if(cd.m<=6&&n==='pointerup')api.recentre();cd=null;stop(e)},true);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='x'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||camOff()||(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]')))return;api.recentre()});
+// K and L turn it too, for as long as you hold them
+const tk={};addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((k!=='k'&&k!=='l')||e.ctrlKey||e.metaKey||e.altKey||camOff()||(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]')))return;tk[k]=1});addEventListener('keyup',e=>{delete tk[e.key.toLowerCase()]});addEventListener('blur',()=>{delete tk.k;delete tk.l});
+api.turnKeys=dt=>{const d=(tk.k?1:0)-(tk.l?1:0);if(d&&!camOff())api.yawT+=d*Math.min(dt,.05)*1.5};
 let drag=null;addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===2&&e.target.id==='game'&&!camOff()){drag={x:e.clientX,y:e.clientY};e.stopImmediatePropagation();e.preventDefault()}},true);
 addEventListener('pointermove',e=>{if(drag&&e.pointerType==='mouse'){if(!(e.buttons&2)){drag=null;return}turn(e.clientX-drag.x,.004);drag={x:e.clientX,y:e.clientY}}},true);
 addEventListener('pointerup',e=>{if(e.button===2)drag=null},true);addEventListener('contextmenu',e=>{if(e.target.id==='game')e.preventDefault()});
