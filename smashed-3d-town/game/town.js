@@ -33,7 +33,7 @@ const skate = (u, v) => { if (u < 0 || v < 0 || u > SK.w || v > SK.d) return 0; 
 V3.groundAt = (x, z) => skate(x - SK.x, z - SK.z);
 // how far off the floor someone is: up the ramps with them, and off the top if they were quick
 const HOP = {};
-V3.hop = p => { if (!p || p.x < 3000 || !V3.SM) return 0; const g = V3.groundAt(V3.SM.mx(p.x), V3.SM.mz(p.y)), dt = V3.dt || .016, o = HOP[p.id] || (HOP[p.id] = { h: 0, v: 0 });
+V3.hop = p => { if (!p || p.x < 3000 || !V3.SM) return 0; const st = V3.seats && V3.seats[p.id]; if (st) { HOP[p.id] = { h: st.h, v: 0 }; return st.h * 2.2; } const g = p.x > 30000 ? V3.kilda.heightAt(V3.KM.mx(p.x), V3.KM.mz(p.y)) : V3.groundAt(V3.SM.mx(p.x), V3.SM.mz(p.y)), dt = V3.dt || .016, o = HOP[p.id] || (HOP[p.id] = { h: 0, v: 0 });
   if (g < o.h - .015) { o.v -= 13 * dt; o.h += o.v * dt; if (o.h <= g) { o.h = g; o.v = 0; } } else { const n = Math.min(g, o.h + 9 * dt); o.v = dt > 0 ? cl((n - o.h) / dt, 0, 5.2) * .4 + o.v * .6 : 0; o.h = n; }
   return o.h * 2.2; };
 
@@ -41,8 +41,8 @@ V3.hop = p => { if (!p || p.x < 3000 || !V3.SM) return 0; const g = V3.groundAt(
 const COWS = [[-141.5, 53.5, 2.6, 'fusion', 'TINTED MOO'], [-163.4, 107, -.5, 'disco', 'DISCOW'], [-161, 126, .4, 'lava', 'LAVA LAMOO'], [-189, 158.6, .2, 'surf', 'COWABUNGA'], [-222, 142.5, .5, 'stars', 'MILKY WAY'], [-226.4, 99.6, -.4, 'melon', 'WATERMOOLON'], [-222.6, 62, .5, 'check', 'MOO KHANA'], [-172, 46.6, .3, 'fruit', 'FRUIT SALAD'], [-88.6, -9, .5, 'pop', 'MOO-SEUM PIECE']];
 let moo = { i: -1, t: 0 };
 const cowNear = p => { if (!V3.SM || !p || p.x < 3000) return -1; const x = V3.SM.mx(p.x), z = V3.SM.mz(p.y); return COWS.findIndex(c => Math.hypot(c[0] - x, c[1] - z) < 2.6); };
-V3.townLabel = p => { const i = cowNear(p); return i < 0 ? '' : 'MOO'; };
-V3.townAct = () => { const w = net.role === 'client' ? net.view : world; if (!w || w.started) return false; const i = cowNear(localMe()); if (i < 0) return false; moo = { i, t: 1.6 }; if (SND.ctx && SND.on) { sTone(.95, 175 + i * 9, 118 + i * 6, .16, 'sawtooth'); sTone(.95, 88 + i * 4, 62 + i * 3, .12, 'triangle'); } return true; };
+V3.townLabel = p => { if (p && p.x > 30000) return V3.kilda.label(p); const i = cowNear(p); return i < 0 ? '' : 'MOO'; };
+V3.townAct = () => { if (V3.kilda && V3.kilda.act()) return true; const w = net.role === 'client' ? net.view : world; if (!w || w.started) return false; const i = cowNear(localMe()); if (i < 0) return false; moo = { i, t: 1.6 }; if (SND.ctx && SND.on) { sTone(.95, 175 + i * 9, 118 + i * 6, .16, 'sawtooth'); sTone(.95, 88 + i * 4, 62 + i * 3, .12, 'triangle'); } return true; };
 
 // ---------- where you are, for the camera and the name that comes up
 const ZONES = [['MAUDE STREET MALL', (x, z) => x < -82 && x > -102 && z < 2], ['BEHIND THE POOL CENTRE', (x, z) => x < -250.4 && z > 50 && z < 95], ['AQUAGROOVES', (x, z) => x < -227 && z > 92 && z < 113], ['THE PLAYGROUND', (x, z) => x < -227 && z >= 115], ['SKATE PARK', (x, z) => x > SK.x - 1 && x < SK.x + SK.w + 1 && z > SK.z - 1 && z < SK.z + SK.d + 1], ['VICTORIA PARK LAKE', (x, z) => x < -138 && z > 40], ['WYNDHAM STREET', (x, z) => x < -118 && x > -139 && z > 19], ['HIGH STREET', (x, z) => z < 17]];
@@ -53,15 +53,9 @@ V3.townCam = (x, z, zm, lvl) => { if (x > -72) return null; const X0 = V3.SM.X0,
   if (z > 36) { const a = x < -250.4 && z < 95 ? 1 : 0, s = x > SK.x - 1 && z < SK.z + SK.d + 2 ? 1 : 0; return q(cl(x, -258, -130), cl(z, 42, 152), 4, a ? 40 : s ? 47 : 52, a ? .42 : s ? .42 : .31, a ? 7 : 11); }
   const bk = Math.max(0, -Math.cos(V3.yaw)); return q(cl(x, -146, 45), cl(z, 1, 14), 4.2, 42 + 8 * bk, .4 - .11 * bk, 8); };
 
-V3.buildTown = K => {
-  const { THREE, STR, EX, G, grain, words, M, FIX, fx, POSTS, SOLIDS, AREAS, boxPx, A, X, Z, SX, SY, U, cv, tex, gum, lens } = K;
-  V3.SM = { SX, SY, mx: K.mx, mz: K.mz, X0: X(SX), Z0: Z(SY) };
-  V3.streetPush = wet(V3.streetPush);                                                        // (street.js loads after this file, so it's wrapped here)
-  const T = new THREE.Group(); T.visible = false; STR.add(T); if (G.back) G.back.traverse(o => { o.scale.setScalar(1e-6); });
-  V3.townShow = pl => { T.visible = pl !== 'gv'; };
-  const solid = (x0, z0, x1, z1) => SOLIDS.push(boxPx(A(x0, z0, x1, z1)));
-  for (const a of [A(-150, 4.9, -72, 16.8), A(-100.6, -56.5, -83.4, 6), A(-138.4, 5, -119.6, 153), A(-265, 43.4, -137.4, 159)]) AREAS.push(boxPx(a));
-
+// ---------- the tools for building a place, drawn into the group T. q: solid, fx, POSTS, PL (the place's name for its lights), rn (its own dice), X0, Z0 (its origin in three.js), sh (another kit to share materials with)
+V3.townKit = (K, T, q) => {
+  const { THREE, grain, words, M, FIX, U, cv, tex, lens } = K, { solid, fx, POSTS, PL, rn } = q, q0 = q, sh = q.sh || {};
   // ---------- lots of small parts, stuck together into a few big meshes
   const col = (c, k = 1) => { const q = Array.isArray(c) ? { r: c[0], g: c[1], b: c[2] } : new THREE.Color(c); return [q.r * k, q.g * k, q.b * k]; };
   const GEO = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 10), cyl6: new THREE.CylinderGeometry(1, 1, 1, 6), cone: new THREE.CylinderGeometry(0, 1, 1, 10), roof: new THREE.CylinderGeometry(0, Math.SQRT1_2, 1, 4), ball: new THREE.SphereGeometry(1, 14, 10), ico: new THREE.IcosahedronGeometry(1, 0), tor: new THREE.TorusGeometry(1, .12, 7, 18) }; GEO.roof.rotateY(PI / 4); GEO.disc = new THREE.CylinderGeometry(1, 1, 1, 30); GEO.cab = new THREE.BoxGeometry(1, 1, 1); { const P = GEO.cab.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) { P.setX(i, P.getX(i) * .74 - .03); P.setZ(i, P.getZ(i) * .86); } GEO.cab.computeVertexNormals(); } GEO.wedge = new THREE.BoxGeometry(1, 1, 1); { const P = GEO.wedge.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) { P.setX(i, P.getX(i) * .95); P.setZ(i, P.getZ(i) * .92); } GEO.wedge.computeVertexNormals(); }
@@ -76,7 +70,7 @@ V3.buildTown = K => {
     // a bar from one point to another
     bar(c, a, b, r, g = GEO.cyl6) { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), e = new THREE.Euler().setFromQuaternion(q, 'YXZ'); return this.put(g, c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, r, L, r, e.y, e.x, e.z); }
     mesh(mat, p = T, cast = true) { if (!this.i.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i.length > 65000 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); const o = new THREE.Mesh(g, mat); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; } }
-  const RAW = grain(M({ vertexColors: true, roughness: .88 }), .34), PAINT = grain(M({ vertexColors: true, roughness: .5 }), .16), GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const RAW = sh.RAW || grain(M({ vertexColors: true, roughness: .88 }), .34), PAINT = sh.PAINT || grain(M({ vertexColors: true, roughness: .5 }), .16), GLOW = sh.GLOW || new THREE.MeshBasicMaterial({ vertexColors: true });
   // each place has a bag for rough things, painted things and glowing things
   const place = n => ({ n, raw: new Bag(), pt: new Bag(), gl: new Bag(), done() { this.raw.mesh(RAW); this.pt.mesh(PAINT); this.gl.mesh(GLOW, T, false); } });
   const pic = (w, h, f, near = true) => { const c = cv(w, h, f), t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.magFilter = near ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t; };
@@ -90,10 +84,10 @@ V3.buildTown = K => {
   const TURN = [];
   const leaf = (w, h, f) => { const t = pic(w, h, f); return { m: new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }), d: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5, side: THREE.DoubleSide }), r: w / h }; };
   const crown = (g, blobs, n, pal) => { for (let i = 0; i < n; i++) { const a = rn() * 6.28, r = Math.sqrt(rn()), [cx, cy, rx, ry] = blobs[i % blobs.length], x = cx + Math.cos(a) * r * rx, y = cy + Math.sin(a) * r * ry, l = .5 - (y - cy) / ry * .32 + rn() * .3; g.fillStyle = `rgb(${pal[0] * l + 10 | 0},${pal[1] * l + 14 | 0},${pal[2] * l + 12 | 0})`; g.fillRect(x | 0, y | 0, 2 + rn() * 3 | 0, 2); } };
-  const RED = [0, 1].map(k => leaf(128, 160, (g, w, h) => { for (let y = h; y > 40; y--) { const x = 60 + Math.sin(y * .04 + k * 2.4) * 6, q = 4 + (y - 40) / 18; g.fillStyle = y % 7 < 2 ? '#a89a88' : '#8f8272'; g.fillRect(x - q / 2 | 0, y, q | 0, 1); g.fillStyle = '#c4b8a4'; g.fillRect(x - q / 2 | 0, y, 1, 1); } g.fillStyle = '#8a7d6e'; for (let i = 0; i < 46; i++) { g.fillRect(62 + i * .8 | 0, 92 - i | 0, 3, 2); g.fillRect(58 - i * .85 | 0, 84 - i * .8 | 0, 3, 2); } crown(g, [[62, 30, 34, 24], [30, 50, 26, 16], [98, 48, 26, 17], [64, 54, 34, 13], [20, 66, 14, 9], [108, 68, 15, 9]], 2900, k ? [96, 124, 74] : [82, 112, 72]); }));
-  const PLANE = [0, 1].map(k => leaf(112, 144, (g, w, h) => { for (let y = h; y > 60; y--) { g.fillStyle = (y * 7 + 3) % 11 < 5 ? '#9a8f7c' : '#6f6656'; g.fillRect(53, y, 6, 1); } crown(g, [[56, 40, 42, 34], [30, 54, 24, 20], [82, 54, 24, 20]], 3300, k ? [172, 128, 44] : [104, 138, 52]); }));
-  const BUSH = leaf(64, 40, (g, w, h) => crown(g, [[32, 22, 29, 16], [16, 28, 14, 11], [48, 28, 14, 11]], 900, [84, 116, 60]));
-  const REED = leaf(48, 48, (g, w, h) => { for (let i = 0; i < 30; i++) { const x = 3 + rn() * 42, l = 20 + rn() * 26, b = (rn() - .5) * 8; for (let y = 0; y < l; y++) { const s = .5 + y / l * .6; g.fillStyle = `rgb(${88 * s | 0},${108 * s | 0},${50 * s | 0})`; g.fillRect(x + b * (y / l) ** 2 | 0, h - 1 - y, 1, 1); } if (rn() < .3) { g.fillStyle = '#6a4326'; g.fillRect(x + b | 0, h - l | 0, 2, 7); } } });
+  const RED = sh.RED || [0, 1].map(k => leaf(128, 160, (g, w, h) => { for (let y = h; y > 40; y--) { const x = 60 + Math.sin(y * .04 + k * 2.4) * 6, q = 4 + (y - 40) / 18; g.fillStyle = y % 7 < 2 ? '#a89a88' : '#8f8272'; g.fillRect(x - q / 2 | 0, y, q | 0, 1); g.fillStyle = '#c4b8a4'; g.fillRect(x - q / 2 | 0, y, 1, 1); } g.fillStyle = '#8a7d6e'; for (let i = 0; i < 46; i++) { g.fillRect(62 + i * .8 | 0, 92 - i | 0, 3, 2); g.fillRect(58 - i * .85 | 0, 84 - i * .8 | 0, 3, 2); } crown(g, [[62, 30, 34, 24], [30, 50, 26, 16], [98, 48, 26, 17], [64, 54, 34, 13], [20, 66, 14, 9], [108, 68, 15, 9]], 2900, k ? [96, 124, 74] : [82, 112, 72]); }));
+  const PLANE = sh.PLANE || [0, 1].map(k => leaf(112, 144, (g, w, h) => { for (let y = h; y > 60; y--) { g.fillStyle = (y * 7 + 3) % 11 < 5 ? '#9a8f7c' : '#6f6656'; g.fillRect(53, y, 6, 1); } crown(g, [[56, 40, 42, 34], [30, 54, 24, 20], [82, 54, 24, 20]], 3300, k ? [172, 128, 44] : [104, 138, 52]); }));
+  const BUSH = sh.BUSH || leaf(64, 40, (g, w, h) => crown(g, [[32, 22, 29, 16], [16, 28, 14, 11], [48, 28, 14, 11]], 900, [84, 116, 60]));
+  const REED = sh.REED || leaf(48, 48, (g, w, h) => { for (let i = 0; i < 30; i++) { const x = 3 + rn() * 42, l = 20 + rn() * 26, b = (rn() - .5) * 8; for (let y = 0; y < l; y++) { const s = .5 + y / l * .6; g.fillStyle = `rgb(${88 * s | 0},${108 * s | 0},${50 * s | 0})`; g.fillRect(x + b * (y / l) ** 2 | 0, h - 1 - y, 1, 1); } if (rn() < .3) { g.fillStyle = '#6a4326'; g.fillRect(x + b | 0, h - l | 0, 2, 7); } } });
   BUSH.many = REED.many = true;
   const upG = new THREE.PlaneGeometry(1, 1); upG.translate(0, .5, 0);
   const MANY = new Map();                                                                   // bushes and reeds: one draw for each kind
@@ -102,7 +96,7 @@ V3.buildTown = K => {
 
   // ---------- lamps
   const lampHead = [4.2, 2.8, 1.35], coolHead = [2.6, 3.1, 4];
-  const lampPost = (b, x, z, o = {}) => { const h = o.h || 4.2; b.raw.cyl(0x2c3038, x, F, z, .06, h); b.raw.cyl(0x22262c, x, F, z, .14, .35); b.raw.box(0x22262c, x, F + h, z, .34, .06, .34); b.gl.box(o.cool ? coolHead : lampHead, x, F + h - .22, z, .2, .2, .2); fx('street', x, F + h - .3, z + .1, o.cool ? 0xbfd6ff : 0xffb064, o.i || 2, o.d || 15); POSTS.push({ x, y: h + 1.6, z, tx: x, tz: z + .6, c: o.cool ? 0xcfe0ff : 0xffbe78, i: o.s || 1.9 }); };
+  const lampPost = (b, x, z, o = {}) => { const h = o.h || 4.2; b.raw.cyl(0x2c3038, x, F, z, .06, h); b.raw.cyl(0x22262c, x, F, z, .14, .35); b.raw.box(0x22262c, x, F + h, z, .34, .06, .34); b.gl.box(o.cool ? coolHead : lampHead, x, F + h - .22, z, .2, .2, .2); fx(PL, x, F + h - .3, z + .1, o.cool ? 0xbfd6ff : 0xffb064, o.i || 2, o.d || 15); POSTS.push({ x, y: h + 1.6, z, tx: x, tz: z + .6, c: o.cool ? 0xcfe0ff : 0xffbe78, i: o.s || 1.9 }); };
   const bench = (b, x, z, ry = 0) => { const c = Math.cos(ry), s = Math.sin(ry), P = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c]; for (let i = 0; i < 3; i++) { const [a, d] = P(0, -.16 + i * .16); b.raw.box(0x8a5a30, a, F + .42, d, 1.7, .05, .13, ry); } for (let i = 0; i < 2; i++) { const [a, d] = P(0, -.3); b.raw.box(0x8a5a30, a, F + .6 + i * .18, d, 1.7, .13, .05, ry); } for (const q of [-.7, .7]) { const [a, d] = P(q, -.05); b.raw.box(0x24282e, a, F, d, .07, .45, .5, ry); } solid(x - .8, z - .3, x + .8, z + .3); };
   const bin = (b, x, z, c = 0x1f5a3a) => { b.raw.cyl(c, x, F, z, .27, .95); b.raw.cyl(0x15181c, x, F + .95, z, .29, .07); solid(x - .25, z - .25, x + .25, z + .25); };
 
@@ -130,22 +124,41 @@ V3.buildTown = K => {
       if (o.ry && Math.abs(o.ry) < 3) { const t = words(o.name, 128, 40, 25, o.sign || '#1c2430', o.ink || '#ffe2a0'); board(2, .62, t, .03 * Math.sign(-o.ry), 2.45, 1.3, 1.4, -o.ry, g); board(2, .62, t, -.03 * Math.sign(-o.ry), 2.45, 1.3, 1.4, PI - o.ry, g); } }
     b.mesh(RAW, g); p.mesh(PAINT, g); e.mesh(GLOW, g, false);
     const nth = Math.abs(o.ry || 0) > 3, s = o.ry && !nth ? Math.sign(o.ry) : 0, bb = s ? [Math.min(o.x, o.x - s * d), o.z - w / 2, Math.max(o.x, o.x - s * d), o.z + w / 2] : nth ? [o.x - w / 2, o.z, o.x + w / 2, o.z + d] : [o.x - w / 2, o.z - d, o.x + w / 2, o.z]; solid(...bb); hide(g, ...bb, h);
-    if (!o.shut) { const k = s ? [o.x + s * 1.6, o.z] : [o.x, o.z + (nth ? -1.6 : 1.6)]; fx('street', k[0], 2.1, k[1], o.glow || 0xffb868, 1.5, 11); } return g; };
+    if (!o.shut) { const k = s ? [o.x + s * 1.6, o.z] : [o.x, o.z + (nth ? -1.6 : 1.6)]; fx(PL, k[0], 2.1, k[1], o.glow || 0xffb868, 1.5, 11); } return g; };
   const house = o => { const g = new THREE.Group(); g.position.set(o.x, F, o.z); g.rotation.y = o.ry || 0; T.add(g); const b = new Bag(), e = new Bag(), { w, d } = o, h = 2.9; b.box(o.wall, 0, 0, -d / 2, w, h, d); b.put(GEO.roof, o.roof, 0, h + 1.05, -d / 2, w + 1.4, 2.1, d + 1.4); b.box(col(o.wall, .8), -w * .22, 0, .9, w * .5, .16, 1.8); b.put(GEO.box, o.roof, -w * .22, h - .1, .9, w * .54, .1, 2.1, 0, .16, 0); for (const x of [-w * .46, .02 * w]) b.box(0xe8e0d2, x, 0, 1.7, .12, h - .2, .12); b.box(0x5a2a20, -w * .22, .1, .02, 1, 2.1, .08); b.box(0xe8e0d2, w * .27, .8, .02, w * .3, 1.4, .08); e.box(o.on === false ? [.03, .04, .07] : [2.1, 1.25, .5], w * .27, .9, .05, w * .27, 1.2, .06); if (o.on !== false) e.box([2.6, 1.7, .8], -w * .22, 2.35, .3, .2, .2, .2);
-    for (let i = 0; i < w / .5; i++) b.box(o.fence || 0xcfc6b4, -w / 2 + i * .5, 0, 4.6, .09, .85, .05); b.box(o.fence || 0xcfc6b4, 0, .55, 4.57, w, .07, .05); b.mesh(RAW, g); e.mesh(GLOW, g, false); const s = o.ry ? Math.sign(o.ry) : 0, bb = s ? [Math.min(o.x + s * 4.7, o.x - s * d), o.z - w / 2, Math.max(o.x + s * 4.7, o.x - s * d), o.z + w / 2] : [o.x - w / 2, o.z - d, o.x + w / 2, o.z + 4.7]; solid(...bb); hide(g, ...bb, 5); if (o.on !== false) fx('street', o.x + (s ? s * 2 : 0), 2, o.z + (s ? 0 : 2), 0xffa850, 1.1, 9); return g; };
-  const V = { THREE, T, K, F, PI, rn, cl, ss, solid, hide, HIDE, TURN, Bag, GEO, RAW, PAINT, GLOW, place, pic, board, lay, rect, ring, leaf, plant, gumTree, RED, PLANE, BUSH, REED, lampPost, bench, bin, car, shop, house, col, shore, rho, LK, SK, skate, DECKS, COWS, M, grain, words, fx, POSTS, FIX, U, tex, cv, lens };
+    for (let i = 0; i < w / .5; i++) b.box(o.fence || 0xcfc6b4, -w / 2 + i * .5, 0, 4.6, .09, .85, .05); b.box(o.fence || 0xcfc6b4, 0, .55, 4.57, w, .07, .05); b.mesh(RAW, g); e.mesh(GLOW, g, false); const s = o.ry ? Math.sign(o.ry) : 0, bb = s ? [Math.min(o.x + s * 4.7, o.x - s * d), o.z - w / 2, Math.max(o.x + s * 4.7, o.x - s * d), o.z + w / 2] : [o.x - w / 2, o.z - d, o.x + w / 2, o.z + 4.7]; solid(...bb); hide(g, ...bb, 5); if (o.on !== false) fx(PL, o.x + (s ? s * 2 : 0), 2, o.z + (s ? 0 : 2), 0xffa850, 1.1, 9); return g; };
+  const V = { MANY, THREE, T, K, F, PI, rn, cl, ss, solid, hide, HIDE, TURN, Bag, GEO, RAW, PAINT, GLOW, place, pic, board, lay, rect, ring, leaf, plant, gumTree, RED, PLANE, BUSH, REED, lampPost, bench, bin, car, shop, house, col, shore, rho, LK, SK, skate, DECKS, COWS, M, grain, words, fx, POSTS, FIX, U, tex, cv, lens };
+  let yaw = 9, crops = () => {};
+  V.finish = () => {
+    T.traverse(o => { if (o.material) o.material.userData.noCut = true; });                     // these get out of the way by sinking instead
+    const CROPS = []; for (const [k, L] of MANY) { const o = new THREE.InstancedMesh(upG, k.m, L.length); o.frustumCulled = false; o.castShadow = k === BUSH; o.customDepthMaterial = k.d; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); T.add(o); CROPS.push([o, L]); }
+    crops = yw => { mq.setFromEuler(me.set(0, yw, 0)); for (const [o, L] of CROPS) { L.forEach(([x, y, z, w, h], i) => o.setMatrixAt(i, mm.compose(mv.set(x, y, z), mq, ms.set(w, h, 1)))); o.instanceMatrix.needsUpdate = true; } }; crops(0);
+  };
+  // every frame: what turns with the camera, and what gets out of its way
+  V.follow = (px, pz, dt) => { const c = V3.camPos; if (yaw !== V3.yaw) { yaw = V3.yaw; for (const o of TURN) o.rotation.y = yaw; crops(yaw); }
+    if (c) { const cx = (c.x - q0.X0) / U, cy = c.y / U - .4, cz = (c.z - q0.Z0) / U; const ll = Math.hypot(cx - px, cz - pz) || 1, sx = -(cz - pz) / ll, sz = (cx - px) / ll;
+      const cuts = (q, x, z) => { let a = 0, b = 1; const dx = cx - x, dz = cz - z; for (const [p, d, lo, hi] of [[x, dx, q.x0, q.x1], [z, dz, q.z0, q.z1]]) { if (Math.abs(d) < 1e-5) { if (p < lo || p > hi) a = 2; continue; } const u = (lo - p) / d, v = (hi - p) / d; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } return a < b && a > .004 && .6 + a * (cy - .6) < q.h; };
+      for (const q of HIDE) { const wide = !q.o.geometry && Math.abs(V3.yaw) > .2;                // a building: also when it would cover the ground either side of you
+        const on = cuts(q, px, pz) || (wide && (cuts(q, px + sx * 4.5, pz + sz * 4.5) || cuts(q, px - sx * 4.5, pz - sz * 4.5) || cuts(q, px + (cx - px) / ll * 3, pz + (cz - pz) / ll * 3))), k = on ? .07 : 1; if (q.k !== k) { q.k += Math.sign(k - q.k) * Math.min(Math.abs(k - q.k), dt * 4.5); if (q.s === undefined) q.s = q.o.scale.y; q.o.scale.y = q.s * q.k; q.o.visible = !(q.o.geometry && q.k < .1); } } } };
+  return V;
+};
+
+V3.buildTown = K => {
+  const { THREE, STR, EX, G, grain, words, M, FIX, fx, POSTS, SOLIDS, AREAS, boxPx, A, X, Z, SX, SY, U, cv, tex, gum, lens } = K;
+  V3.SM = { SX, SY, mx: K.mx, mz: K.mz, X0: X(SX), Z0: Z(SY) };
+  V3.streetPush = wet(V3.streetPush);                                                        // (street.js loads after this file, so it's wrapped here)
+  const T = new THREE.Group(); T.visible = false; STR.add(T); if (G.back) G.back.traverse(o => { o.scale.setScalar(1e-6); });
+  V3.townShow = pl => { T.visible = pl !== 'gv'; };
+  const solid = (x0, z0, x1, z1) => SOLIDS.push(boxPx(A(x0, z0, x1, z1)));
+  for (const a of [A(-150, 4.9, -72, 16.8), A(-100.6, -56.5, -83.4, 6), A(-138.4, 5, -119.6, 153), A(-265, 43.4, -137.4, 159)]) AREAS.push(boxPx(a));
+
+  const V = V3.townKit(K, T, { solid, fx, POSTS, PL: 'street', rn, X0: X(SX), Z0: Z(SY) });
   for (const f of V3.townParts) f(V);
-  T.traverse(o => { if (o.material) o.material.userData.noCut = true; });                     // these get out of the way by sinking instead
-  const CROPS = []; for (const [k, L] of MANY) { const o = new THREE.InstancedMesh(upG, k.m, L.length); o.frustumCulled = false; o.castShadow = k === BUSH; o.customDepthMaterial = k.d; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); T.add(o); CROPS.push([o, L]); }
-  const crops = yw => { mq.setFromEuler(me.set(0, yw, 0)); for (const [o, L] of CROPS) { L.forEach(([x, y, z, w, h], i) => o.setMatrixAt(i, mm.compose(mv.set(x, y, z), mq, ms.set(w, h, 1)))); o.instanceMatrix.needsUpdate = true; } }; crops(0);
+  V.finish();
 
   // ---------- every frame
   const cam3 = V3.camAt = { x: 0, y: 0, z: 0 }; let yaw = 9;
-  V3.townTick = (tgt, L, now, dt) => { V3.dt = dt; const w = net.role === 'client' ? net.view : world, me = localMe(); if (!me) return; const px = V3.SM.mx(me.x), pz = V3.SM.mz(me.y), c = V3.camPos; if (yaw !== V3.yaw) { yaw = V3.yaw; for (const o of TURN) o.rotation.y = yaw; crops(yaw); }
-    if (c) { const cx = (c.x - X(SX)) / U, cy = c.y / U - .4, cz = (c.z - Z(SY)) / U; const ll = Math.hypot(cx - px, cz - pz) || 1, sx = -(cz - pz) / ll, sz = (cx - px) / ll;
-      const cuts = (q, x, z) => { let a = 0, b = 1; const dx = cx - x, dz = cz - z; for (const [p, d, lo, hi] of [[x, dx, q.x0, q.x1], [z, dz, q.z0, q.z1]]) { if (Math.abs(d) < 1e-5) { if (p < lo || p > hi) a = 2; continue; } const u = (lo - p) / d, v = (hi - p) / d; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } return a < b && a > .004 && .6 + a * (cy - .6) < q.h; };
-      for (const q of HIDE) { const wide = !q.o.geometry && Math.abs(V3.yaw) > .2;                // a building: also when it would cover the ground either side of you
-        const on = cuts(q, px, pz) || (wide && (cuts(q, px + sx * 4.5, pz + sz * 4.5) || cuts(q, px - sx * 4.5, pz - sz * 4.5) || cuts(q, px + (cx - px) / ll * 3, pz + (cz - pz) / ll * 3))), k = on ? .07 : 1; if (q.k !== k) { q.k += Math.sign(k - q.k) * Math.min(Math.abs(k - q.k), dt * 4.5); if (q.s === undefined) q.s = q.o.scale.y; q.o.scale.y = q.s * q.k; q.o.visible = !(q.o.geometry && q.k < .1); } } }
+  V3.townTick = (tgt, L, now, dt) => { V3.dt = dt; const w = net.role === 'client' ? net.view : world, me = localMe(); if (!me) return; const px = V3.SM.mx(me.x), pz = V3.SM.mz(me.y), c = V3.camPos; V.follow(px, pz, dt);
     for (const f of V3.townTicks) f(now, dt, px, pz, L);
     const z = ZONES.find(q => q[1](px, pz)); if (z && z[0] !== sign.n && (px < -72 || sign.n)) { sign.n = z[0]; sign.t = 3; } sign.t = Math.max(0, sign.t - dt); moo.t = Math.max(0, moo.t - dt); };
   V3.townHud = g => { if (!T.visible || !STR.visible || V3.placeAt(localMe()) !== 'street') return; g.save(); g.textAlign = 'center'; g.lineJoin = 'round';

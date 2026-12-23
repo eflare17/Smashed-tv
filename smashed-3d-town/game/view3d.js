@@ -222,9 +222,10 @@ const lamp=spot(),gym=spot(),pts=[];for(let i=0;i<8;i++){const l=lt(new THREE.Po
 const flash=[0,1].map(()=>lt(new THREE.PointLight(0xffb060,0,13,1.7)));
 const setS=(l,c,i,x,y,z,tx,tz,an,d)=>{l.color.set(c);l.intensity=i;l.position.set(x,y,z);l.target.position.set(tx,0,tz);l.angle=an;l.distance=d};
 const setP=(l,c,i,x,y,z,d)=>{l.color.set(c);l.userData.i=l.intensity=i;l.position.set(x,y,z);l.distance=d};
-let place='';const LT={hemi,sun,fill,lamp,gym,pts},sunCam=(k)=>{Object.assign(sun.shadow.camera,{left:-k,right:k});sun.shadow.camera.updateProjectionMatrix()};let dip=0;
-function lights(p){if(p===place)return;if(place)dip=1;snap=true;const st=p==='street'||p==='shop'||p==='gv';place=p;LOB.visible=p==='lobby';ARN.visible=p==='arena';const sg=api.streetGroup;if(sg)sg.visible=st;dust.position.set(0,0,0);
- root.fog.color.set(st?(p==='street'?0x3a2446:0x0d0a14):0x0d0a14);root.background.copy(root.fog.color);if(p!=='street')root.background.set(0x07060b);
+let place='';const OUT=p=>p==='street'||p==='kilda',ROOM=p=>p==='gv'||p==='kbar',STR3=p=>OUT(p)||ROOM(p)||p==='shop';   // outside places, big rooms, and everywhere that isn't the lobby or the arena
+const LT={hemi,sun,fill,lamp,gym,pts},sunCam=(k)=>{Object.assign(sun.shadow.camera,{left:-k,right:k});sun.shadow.camera.updateProjectionMatrix()};let dip=0;
+function lights(p){if(p===place)return;if(place)dip=1;snap=true;const st=STR3(p);place=p;LOB.visible=p==='lobby';ARN.visible=p==='arena';const sg=api.streetGroup;if(sg)sg.visible=st&&p[0]!=='k';if(api.kildaGroup)api.kildaGroup.visible=p[0]==='k';dust.position.set(0,0,0);
+ root.fog.color.set(OUT(p)?0x3a2446:0x0d0a14);root.background.copy(root.fog.color);if(!OUT(p))root.background.set(0x07060b);
  if(st){sunCam(38);api.streetEnter(p,LT);return}
  sunCam(27);sun.position.set(13,24,-15);sun.target.position.set(1,0,1);hemi.color.set(0x9fb0e0);hemi.groundColor.set(0x6a4a38);fill.color.set(0xaebcff);
  if(p==='lobby'){hemi.intensity=.62;sun.intensity=.95;sun.color.set(0xffd0a4);fill.intensity=.26;
@@ -282,23 +283,23 @@ function put(Q,x,y,w,h,dz,glow,front){
 
 // ---------- camera
 const tgt=V(0,1,0),cs={v:50,p:.7};let snap=true,shake=0;
-function camera(w,dt){camera0(w,dt);if(api.tripCam)api.tripCam(w,dt);api.camPos=cam.position;const g=api.dbg;if(g){cam.position.set(...g.p);cam.lookAt(...g.t);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();root.fog.near=900;root.fog.far=1000;mF.uniforms.rg.value=400}}
+function camera(w,dt){camera0(w,dt);if(api.tripCam)api.tripCam(w,dt);if(api.kildaCam&&place[0]==='k')api.kildaCam(cam,root,mF,dt);api.camPos=cam.position;const g=api.dbg;if(g){cam.position.set(...g.p);cam.lookAt(...g.t);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();root.fog.near=900;root.fog.far=1000;mF.uniforms.rg.value=400}}
 let ny=null;
 // the rooms: whatever's on a wall goes when the camera's on the far side of it
 const WALLS=new Map();function wallSets(G){let q=WALLS.get(G);if(q&&q.len===G.children.length)return q;if(q)for(const k of 'nwe')for(const o of q[k])o.visible=true;q={n:[],w:[],e:[],len:G.children.length};const b=new THREE.Box3(),ok=P.southL===undefined?[]:[P.southL,P.southA];for(const o of G.children){if(ok.includes(o))continue;if(shafts.includes(o)||(P.beams&&o.material&&o.material.isShaderMaterial&&o.position.z<z0+2)){q.n.push(o);continue}b.setFromObject(o);if(b.isEmpty()||b.max.y<1.4)continue;if(b.max.z<z0+3.7)q.n.push(o);else if(b.max.x<x0+3.4)q.w.push(o);else if(b.min.x>x1-2.6)q.e.push(o)}WALLS.set(G,q);return q}
 function room(G,south){const q=wallSets(G),p=cam.position;for(const o of q.n)o.visible=p.z>z0;for(const o of q.w)o.visible=p.x>x0;for(const o of q.e)o.visible=p.x<x1;south.visible=p.z<z1}
 let cutA=0;
 // outside and in the shops: how much is cut away, and from where
-function cutaway(me,dt){const a=Math.abs(api.yaw),st=place==='street'||place==='shop'||place==='gv',on=st&&a>(place==='shop'?.35:place==='gv'?.8:1)?1:0;cutA+=Math.sign(on-cutA)*Math.min(Math.abs(on-cutA),dt*5);const f=api.poolView&&api.poolView();CUT.p.value.set(f?f.x:X(me.x),f?f.z:Z(me.y),f||place!=='street'?2.75:.95,cutA);CUT.d.value.set(Math.sin(api.yaw),Math.cos(api.yaw),f?2.2:1.5)}
+function cutaway(me,dt){const a=Math.abs(api.yaw),st=STR3(place),on=st&&a>(place==='shop'?.35:ROOM(place)?.8:1)?1:0;cutA+=Math.sign(on-cutA)*Math.min(Math.abs(on-cutA),dt*5);const f=api.poolView&&api.poolView();CUT.p.value.set(f?f.x:X(me.x),f?f.z:Z(me.y),f||!OUT(place)?2.75:.95,cutA);CUT.d.value.set(Math.sin(api.yaw),Math.cos(api.yaw),f?2.2:1.5)}
 function camera0(w,dt){
  // turned by the player, all the way round
  {const k=1-Math.exp(-dt*9),T=2*Math.PI;if(api.yawT>Math.PI){api.yawT-=T;api.yaw-=T}else if(api.yawT<-Math.PI){api.yawT+=T;api.yaw+=T}api.yaw+=(api.yawT-api.yaw)*k;if(!api.yawT&&Math.abs(api.yaw)<.002)api.yaw=0;
   const c=Math.cos(api.yaw),n=Math.sin(api.yaw);fill.position.set(-6*c+24*n,14,24*c+6*n);   // the soft light stays behind the camera, so faces are never in the dark
   if(ny!==api.yaw){ny=api.yaw;for(const Q of [EQ,FQ]){const N=Q.g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,.78*n,.62,.78*c);N.needsUpdate=true}}}
  const me=w.players.find(q=>q.id===(net.role==='client'?1:0))||w.players[0],a=W/H,t14=Math.tan(.2443),fit=Math.max(26/t14/1.72,23/t14/a);
- if(place==='street'||place==='shop'||place==='gv'){const q=api.streetCam(place,me,CAM.lvl);if(Math.hypot(q.x-tgt.x,q.z-tgt.z)>30)snap=true;const k=snap?1:1-Math.exp(-dt*(q.k||5)),D=q.D*Math.max(1,1.15/a);cs.v+=(D-cs.v)*k;cs.p+=(q.p-cs.p)*k;tgt.x+=(q.x-tgt.x)*k;tgt.y+=(q.y-tgt.y)*k;tgt.z+=(q.z-tgt.z)*k;snap=false;const cp=cs.p;
+ if(STR3(place)){const q=api.streetCam(place,me,CAM.lvl);if(Math.hypot(q.x-tgt.x,q.z-tgt.z)>30)snap=true;const k=snap?1:1-Math.exp(-dt*(q.k||5)),D=q.D*Math.max(1,1.15/a);cs.v+=(D-cs.v)*k;cs.p+=(q.p-cs.p)*k;tgt.x+=(q.x-tgt.x)*k;tgt.y+=(q.y-tgt.y)*k;tgt.z+=(q.z-tgt.z)*k;snap=false;const cp=cs.p;
   cam.position.set(tgt.x+Math.sin(api.yaw)*Math.cos(cp)*cs.v,tgt.y+Math.sin(cp)*cs.v,tgt.z+Math.cos(api.yaw)*Math.cos(cp)*cs.v);cam.lookAt(tgt);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-  root.fog.near=cs.v+(place==='street'?16:10);root.fog.far=cs.v+(place==='street'?150:70);const f=api.poolView&&api.poolView();mF.uniforms.fd.value=-(f?V(f.x,f.y,f.z):V(X(me.x),1.6,Z(me.y))).applyMatrix4(cam.matrixWorldInverse).z;mF.uniforms.rg.value=q.rg;
+  root.fog.near=cs.v+(OUT(place)?16:10);root.fog.far=cs.v+(OUT(place)?150:70);const f=api.poolView&&api.poolView();mF.uniforms.fd.value=-(f?V(f.x,f.y,f.z):V(X(me.x),1.6,Z(me.y))).applyMatrix4(cam.matrixWorldInverse).z;mF.uniforms.rg.value=q.rg;
   const tx=sun.shadow.mapSize.x/76,sx=Math.round(tgt.x*tx)/tx,sz=Math.round(tgt.z*tx)/tx;sun.target.position.set(sx,0,sz);sun.position.set(sx-15,17,sz+20);dust.position.set(tgt.x,0,tgt.z);cutaway(me,dt);return}
  const lvl=me&&me.sit&&!w.started?2:CAM.lvl,D=lvl===0?fit:lvl===1?Math.min(fit*.92,Math.max(36,30/Math.min(1.4,a)*1.2)):Math.max(25,24/Math.min(1,a)),wide=lvl===0;
  const k=snap?1:1-Math.exp(-dt*5);cs.v+=(D*(wide?1+.62*Math.sin(api.yaw)**2+.1*Math.max(0,-Math.cos(api.yaw)):1)-cs.v)*k;cs.p+=((wide?.76:lvl===1?.68:.56)-cs.p)*k;
@@ -338,7 +339,7 @@ api.gfx=(v)=>{if(v!==undefined)full=v;try{localStorage.setItem('gfx',full?'full'
 let lastT=performance.now(),FLS=[0,0],boom=0;const seen={};
 api.begin=w=>{api.turnBack();const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-lastT)/1000));lastT=now;time.value=now/1000;api.dt=dt;
  {const me=w.players.find(q=>q.id===(net.role==='client'?1:0))||w.players[0],pl=w.started?'arena':api.streetReady?api.placeAt(me):'lobby';if(api.pool&&api.pool.t&&pl!=='gv')api.pool.t=null;lights(pl)}camera(w,dt);
- if(place==='lobby'||place==='arena')gox=goy=0;else{gox=Math.round(tgt.x/S);goy=Math.round(tgt.z/S)}gm.position.set(gox*S,.03,goy*S);
+ if(place==='lobby'||place==='arena')gox=goy=0;else{gox=Math.round(tgt.x/S);goy=Math.round(tgt.z/S)}api.floorY=place[0]==='k'&&api.kildaFloor?api.kildaFloor():0;gm.position.set(gox*S,.03+api.floorY,goy*S);
  G.setTransform(1,0,0,1,0,0);G.clearRect(0,0,gc.width,gc.height);G.setTransform(GS,0,0,GS,-gox*GS,-goy*GS);G.globalAlpha=1;G.imageSmoothingEnabled=false;
  closeCell();A.setTransform(1,0,0,1,0,0);A.clearRect(0,0,AW,AH);sx=sy=sh=0;EQ.n=FQ.n=0;nd=nb=0;ctx=G};
 api.ground=()=>{closeCell();ctx=G};
@@ -357,7 +358,7 @@ api.slotScreen=(x,y,w,h)=>{closeCell();const g=P.slotG||(P.slotG=P.slotCv.getCon
 api.flash=(x,y,h,i,c)=>{const k=FLS[0]<=FLS[1]?0:1,l=flash[k];if(c)l.color.set(c);else l.color.set(0xffb060);l.position.set(X(x),h*S,Z(y)+.4);FLS[k]=Math.max(FLS[k],i)};
 const ray=new THREE.Raycaster(),pl=new THREE.Plane(up,0),hit=V(0,0,0);
 // where the pointer (in HUD pixels) is in the game: on the floor, or at gun height so bullets go through the cursor
-api.pick=(hx,hy,air)=>{ray.setFromCamera({x:(hx*K+OX)/innerWidth*2-1,y:1-(hy*K+OY)/innerHeight*2},cam);const h=air?26:0;pl.constant=-h*S;const o=ray.ray.intersectPlane(pl,hit);if(!o)return{x:430,y:260};return{x:hit.x/S+430,y:hit.z/S+260-(air?22:0)}};
+api.pick=(hx,hy,air)=>{ray.setFromCamera({x:(hx*K+OX)/innerWidth*2-1,y:1-(hy*K+OY)/innerHeight*2},cam);const h=air?26:0;pl.constant=-h*S-(api.floorY||0);const o=ray.ray.intersectPlane(pl,hit);if(!o)return{x:430,y:260};return{x:hit.x/S+430,y:hit.z/S+260-(air?22:0)}};
 api.end=w=>{closeCell();api.turnBack();api.lift=0;api.tall=1;ctx=HUD;const now=time.value,dt=api.dt;
  for(const Q of [EQ,FQ]){Q.g.setDrawRange(0,Q.n*6);for(const k of ['position','uv','color'])Q.g.attributes[k].needsUpdate=true;Q.o.visible=Q.n>0}
  dgeo.setDrawRange(0,nd);DPOS.needsUpdate=DCOL.needsUpdate=DSZ.needsUpdate=true;bolts.count=nb;bolts.instanceMatrix.needsUpdate=true;if(bolts.instanceColor)bolts.instanceColor.needsUpdate=true;gt.needsUpdate=at.needsUpdate=true;
@@ -376,14 +377,14 @@ api.end=w=>{closeCell();api.turnBack();api.lift=0;api.tall=1;ctx=HUD;const now=t
  else{const k=1+.12*Math.sin(now*2.2)+(w.over?-.6:0);P.strip.color.setRGB(2.6*k,.12*k,.09*k);for(let i=0;i<4;i++)pts[i].intensity=pts[i].userData.i*k}
  for(let i=0;i<2;i++){flash[i].intensity=FLS[i];FLS[i]*=Math.exp(-dt*22);if(FLS[i]<.02)FLS[i]=0}
  dust.position.y=Math.sin(now*.15)*.5;if(place==='lobby'||place==='arena')dust.position.x=Math.sin(now*.1)*.6;
- dip=Math.max(0,dip-dt*2.6);mF.uniforms.dk.value=dip*dip*(3-2*dip);if(api.townHud)api.townHud(HUD);if(api.tripHud)api.tripHud(HUD);if(api.pool&&api.pool.t)api.poolHud(HUD);
+ dip=Math.max(0,dip-dt*2.6);mF.uniforms.dk.value=dip*dip*(3-2*dip);if(api.townHud)api.townHud(HUD);if(api.tripHud)api.tripHud(HUD);if(api.pool&&api.pool.t)api.poolHud(HUD);if(api.kildaHud&&place[0]==='k')api.kildaHud(HUD);
  render();
  // too slow on this machine: draw it a bit smaller, a step at a time
  const f=api.fps=api.fps?api.fps+(1/Math.max(.004,dt)-api.fps)*.02:60;if(now-(api.chk||(api.chk=now+4))>3){api.chk=now;if(f<42&&(api.scale||1)>.6&&!document.hidden){api.scale=(api.scale||1)*.85;api.size();api.fps=0}}};
 api.stats=()=>({ents:EQ.n,fx:FQ.n,dots:nd,bolts:nb,atlas:sy+sh,calls:R.info.render.calls,fps:api.fps,scale:api.scale||1,size:[W,H]});
 api.projW=(x,y,z)=>{const v=V(x,y,z).project(cam);return{x:((v.x+1)/2*innerWidth-OX)/K,y:((1-v.y)/2*innerHeight-OY)/K}};
 api.pickAt=(hx,hy,h)=>{ray.setFromCamera({x:(hx*K+OX)/innerWidth*2-1,y:1-(hy*K+OY)/innerHeight*2},cam);pl.constant=-h*S;const o=ray.ray.intersectPlane(pl,hit);return o&&{x:hit.x/S+430,y:hit.z/S+260}};
-api.R3=R;api.gfx();api.live=true;
+api.R3=R;api.resnap=()=>{snap=true};api.gfx();api.live=true;
 if(api.buildTrip)api.buildTrip({THREE,R,root,LOB,DYN,cam,M,box,cyl,beam,add,group,faceT,cv,tex,rnd,speck,m,X,Z,V,S,x0,x1,xm,z0,z1,WH,P,hemi,sun,fill,lamp,gym,pts,mF,mB,shafts,water,cone,pass,mk,brick,panel,conc,woodC,fl,lounge,fx,fz,relight:()=>{const p=place;place='';lights(p);dip=0},snap:()=>{snap=true},isFull:()=>full});
 if(api.buildStreet)api.buildStreet({THREE,root,M,box,cyl,beam,add,group,faceT,cv,tex,rnd,speck,m,X,Z,V,LOB,S,cone,x1}).catch(e=>console.error('High Street did not load',e));
 }
@@ -397,16 +398,18 @@ api.clear=()=>{HUD.save();HUD.setTransform(1,0,0,1,0,0);HUD.clearRect(0,0,HUD.ca
 api.on=w=>{if(failed||cal.on||secretActive(w))return false;if(api.live)return true;if(!window.THREE){failed=true;return false}
  if(!(LOUNGE_IMG.complete&&LOUNGE_IMG.naturalWidth&&VEND_IMG.idle_a&&VEND_IMG.idle_a.naturalWidth&&VEND_IMG.sold.naturalWidth))return false;
  try{setup(LOUNGE_IMG);document.getElementById('v3').hidden=false;return true}catch(e){console.error(e);failed=true;setStatus('3D would not start on this device, so this is the flat view','bad');return false}};
-api.input=inp=>{if(api.tripInput&&api.tripInput(inp))return;if(api.pool&&api.pool.t){Object.assign(inp,{mx:0,my:0,ax:0,ay:0,shoot:false,roll:false,st:false});delete inp.lt;delete inp.tap;return}const c=Math.cos(api.yaw),s=Math.sin(api.yaw),t=(a,b)=>[a*c+b*s,-a*s+b*c];if(api.live&&api.yaw){[inp.mx,inp.my]=t(inp.mx,inp.my);if(inp.st)[inp.ax,inp.ay]=t(inp.ax,inp.ay)}};
+api.input=inp=>{if(api.tripInput&&api.tripInput(inp))return;if(api.busy||(api.pool&&api.pool.t)){Object.assign(inp,{mx:0,my:0,ax:0,ay:0,shoot:false,roll:false,st:false});delete inp.lt;delete inp.tap;return}const c=Math.cos(api.yaw),s=Math.sin(api.yaw),t=(a,b)=>[a*c+b*s,-a*s+b*c];if(api.live&&api.yaw){[inp.mx,inp.my]=t(inp.mx,inp.my);if(inp.st)[inp.ax,inp.ay]=t(inp.ax,inp.ay)}};
 // which way people face, as the camera sees it: turned while they're drawn, put back in V3.end
 const TS=[],TF=[['fx','fy'],['ix','iy'],['vx','vy'],['rdx','rdy'],['mdx','mdy'],['adx','ady'],['sdx','sdy']];
 api.turnBack=()=>{while(TS.length){const v=TS.pop(),k=TS.pop(),o=TS.pop();o[k]=v}};
+// anyone on a ride is drawn where the ride is (put back with the rest)
+api.seatCast=l=>{const q=api.seats;if(api.live&&q)for(const o of l){const s=!o.npc&&q[o.id];if(s)TS.push(o,'x',o.x,o,'y',o.y),o.x=s.px,o.y=s.py}};
 api.turnCast=l=>{if(!api.live||Math.abs(api.yaw)<.01)return;const c=Math.cos(api.yaw),s=Math.sin(api.yaw);for(const o of l)for(const [a,b] of TF){const x=o[a],y=o[b];if(typeof x!=='number'||typeof y!=='number')continue;TS.push(o,a,x,o,b,y);o[a]=x*c-y*s;o[b]=x*s+y*c}};
 // turn the camera: hold the right mouse button and drag, or drag the round button (a phone); X or a tap on the button puts it back
 const turn=(dx,k)=>{api.yawT-=dx*k};   // round only, never up and down, as far as you like
 api.recentre=()=>{api.yawT=0};
 api.camBtn=()=>({x:ARENA.w-ARENA.wall-24,y:ARENA.wall+(api.pool&&api.pool.t?150:104),r:16});
-const camOff=()=>api.fp||!api.drawing||cal.on||ARC.open||SHED.open||(typeof MD!=='undefined'&&MD.open);
+const camOff=()=>api.fp||(api.busy&&api.busy.cam)||!api.drawing||cal.on||ARC.open||SHED.open||(typeof MD!=='undefined'&&MD.open);
 api.drawCamBtn=()=>{if(camOff())return;const b=api.camBtn(),on=api.yawT,c=on?'#f6d17a':'#8b93a4';ctx.save();ctx.fillStyle='rgba(14,16,22,0.72)';ctx.lineWidth=2;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.stroke();
  // an arrow going round
  ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(b.x,b.y,7,-.5,Math.PI*1.45);ctx.stroke();ctx.fillStyle=c;ctx.beginPath();const ax=b.x+Math.cos(-.5)*7,ay=b.y+Math.sin(-.5)*7;ctx.moveTo(ax-5,ay+1.2);ctx.lineTo(ax+4.6,ay+1.6);ctx.lineTo(ax+1.4,ay-6);ctx.fill();ctx.restore()};

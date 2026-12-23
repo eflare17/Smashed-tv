@@ -46,7 +46,7 @@ q("function renderBase(w, hudRight) {","function renderBase3D(w, hudRight) {\n  
 q("  if (shakeAmt) ctx.translate(shx, shy);\n","")
 q("  ctx.save(); camApply();                          // the world, through the camera\n","  ctx.save(); V3.begin(w);\n")
 # the camera turns: people are drawn facing the way the camera sees them
-q("cast.slice().sort((a, b) => a.y - b.y) : cast;\n","cast.slice().sort((a, b) => a.y - b.y) : cast;\n  V3.turnCast(byDepth);\n")
+q("cast.slice().sort((a, b) => a.y - b.y) : cast;\n","cast.slice().sort((a, b) => a.y - b.y) : cast;\n  V3.seatCast(byDepth); V3.turnCast(byDepth);\n")
 q("  for (const p of byDepth) {\n","  for (const p of byDepth) {\n    V3.lift = V3.fp ? V3.tripLift(p) : V3.hop ? V3.hop(p) : 0; V3.tall = V3.fp && p.npc ? V3.tripTall : 1;\n")
 q("  // enemies\n  for (const e of (cal.on ? [] : w.enemies)) {\n","  // enemies\n  V3.turnCast(w.enemies);\n  for (const e of (cal.on ? [] : w.enemies)) {\n")
 q("  drawZoomButton();\n","  drawZoomButton(); V3.drawCamBtn();\n")
@@ -98,7 +98,7 @@ q("      } else if (NPC_GOTH.carrier < 0 && canCarry(w, localPlayer())) {\n","  
 q("    if (mirrorMe(p)) {","    V3.ent(p.x, foot(p), 150, 128, dzp, p.dive ? 16 : 0);\n    if (false && mirrorMe(p)) {")
 q("    if (lobbyTall(w)) drawFarmHint(w, p);\n    // everything hung over his head rides up the tower with him\n    ctx.save();\n    ctx.translate(0, p.dive === DIVE.SWIM ? 36 : -(p.dz || 0));",
 """    V3.over(p.x, foot(p), dzp);
-    if (p === localPlayer() && !w.started && !p.sit && !V3.pool.t && !V3.fp) {            // what E does here
+    if (p === localPlayer() && !w.started && !p.sit && !V3.pool.t && !V3.fp && !V3.busy) {            // what E does here
       const lab = lobbyLabel(w, p);
       if (lab) { const ty = p.y - 88 - dzp; ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(actKey() + ': ' + lab, p.x, ty); ctx.fillStyle = '#ffe7b0'; ctx.fillText(actKey() + ': ' + lab, p.x, ty); ctx.textAlign = 'left'; }
     }
@@ -149,16 +149,20 @@ r("    const dw = im.naturalWidth / 2, dh = im.naturalHeight / 2;\n    ctx.save(
 r("      const dh = dw * (im.naturalHeight / im.naturalWidth);\n      ctx.imageSmoothingEnabled = false;\n      ctx.drawImage(im, Math.round(b.x - dw / 2), Math.round(b.y - dh * 0.62)","      const dh = dw * (im.naturalHeight / im.naturalWidth);\n      if (V3.live) { V3.fx(b.x, b.y + dh * 0.38, dw + 4, dh + 4, 0, 2.2, 10); V3.flash(b.x, b.y, 50, 8 * (1 - f), 0xff9040); }\n      ctx.imageSmoothingEnabled = false;\n      ctx.drawImage(im, Math.round(b.x - dw / 2), Math.round(b.y - dh * 0.62)")
 r("  for (const b of (cal.on ? [] : (w.blasts || []))) {\n    const f = Math.min(0.999, b.t / T.blastTime);","  for (const b of (cal.on ? [] : (w.blasts || []))) {\n    if (V3.live) V3.ground();\n    const f = Math.min(0.999, b.t / T.blastTime);")
 r("    if (f < 0.15) {\n","    if (f < 0.15 && !V3.live) {\n")
-r("function drawHotbar(w) {","function drawHotbar(w) {\n  if (V3.fp || (V3.pool && V3.pool.t)) return;")
-r("function drawCarryButton() {","function drawCarryButton() {\n  if (V3.fp || (V3.pool && V3.pool.t)) return;")
-r("function drawZoomButton() {","function drawZoomButton() {\n  if (V3.fp || (V3.pool && V3.pool.t)) return;")
-r("    if (p.npc) {                                       // no ring, tips or bars over her\n      V3.ent(","    if ((V3.pool.t || V3.fp) && p === localPlayer()) continue;   // leaning over the table, or looking out of his eyes\n    if (p.npc) {                                       // no ring, tips or bars over her\n      V3.ent(")
+r("function drawHotbar(w) {","function drawHotbar(w) {\n  if (V3.fp || V3.busy || (V3.pool && V3.pool.t)) return;")
+r("function drawCarryButton() {","function drawCarryButton() {\n  if (V3.fp || V3.busy || (V3.pool && V3.pool.t)) return;")
+r("function drawZoomButton() {","function drawZoomButton() {\n  if (V3.fp || V3.busy || (V3.pool && V3.pool.t)) return;")
+r("    if (p.npc) {                                       // no ring, tips or bars over her\n      V3.ent(","    if ((V3.pool.t || V3.fp || (V3.busy && V3.busy.hideMe)) && p === localPlayer()) continue;   // leaning over the table, or looking out of his eyes\n    if (p.npc) {                                       // no ring, tips or bars over her\n      V3.ent(")
+# --- St Kilda: bullets don't stop at the edge of the footpath, long words on the phone's button go on two lines, and who's on a ride
+r("function lobbyInside(x, y) { return ","function lobbyInside(x, y) { if (x > 30000) return V3.kilda.air(x, y); return ")
+r("  ctx.fillText(b.label, b.x, b.y);\n  ctx.textBaseline = 'alphabetic';","  { const W = b.label.split(' '), L = []; for (const q of W) { const k = L.length - 1; if (k >= 0 && (L[k] + ' ' + q).length <= 9) L[k] += ' ' + q; else L.push(q); } if (b.label.length <= 9) { L.length = 0; L.push(b.label); } if (L.length > 2) ctx.font = 'bold 10px ui-sans-serif, system-ui, sans-serif'; L.forEach((q, i) => ctx.fillText(q, b.x, b.y + (i - (L.length - 1) / 2) * (L.length > 2 ? 11 : 13))); }\n  ctx.textBaseline = 'alphabetic';")
+r("  if (V3.tripNear && V3.tripNear(p)) return V3.tripLabel(p);","  if (V3.busy && p === localPlayer()) return null; if (V3.tripNear && V3.tripNear(p)) return V3.tripLabel(p);")
 # --- page
 r("  const stage = document.getElementById('stage');\n  const req = stage.requestFullscreen","  const stage = document.documentElement;\n  const req = stage.requestFullscreen")
 r("<title>","<title>",1)
 s=re.sub(r"<title>.*?</title>","<title>Smashed 3D</title>",s,1)
 r("  <canvas id=\"game\"></canvas>","  <canvas id=\"v3\" hidden></canvas>\n  <canvas id=\"game\"></canvas>")
-r('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>','<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>\n<script src="three.min.js"></script>\n<script src="view3d.js"></script>\n<script src="town.js"></script>\n<script src="town2.js"></script>\n<script src="town3.js"></script>\n<script src="town4.js"></script>\n<script src="trip.js"></script>\n<script src="trip2.js"></script>\n<script src="trip3.js"></script>\n<script src="trip4.js"></script>\n<script src="street.js"></script>\n<script src="pool8.js"></script>')
+r('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>','<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>\n<script src="three.min.js"></script>\n<script src="view3d.js"></script>\n<script src="town.js"></script>\n<script src="town2.js"></script>\n<script src="town3.js"></script>\n<script src="town4.js"></script>\n<script src="kilda.js"></script>\n<script src="kilda-park.js"></script>\n<script src="kilda-rides.js"></script>\n<script src="kilda-shore.js"></script>\n<script src="kilda-pier.js"></script>\n<script src="kilda-strip.js"></script>\n<script src="kilda-pub.js"></script>\n<script src="kilda-cakes.js"></script>\n<script src="kilda-life.js"></script>\n<script src="trip.js"></script>\n<script src="trip2.js"></script>\n<script src="trip3.js"></script>\n<script src="trip4.js"></script>\n<script src="street.js"></script>\n<script src="pool8.js"></script>')
 css="""
   /* 3D: the game fills the window; the page's own controls float over it */
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -210,5 +214,5 @@ s=s.replace(z,z+"['X', 'Camera back to normal  (drag with right-click to turn it
 h=s.index("const gfx = mk('button'");s=s[:h].replace('V3.live','V3.drawing')+s[h:]
 s=s.replace("  if (v) v.hidden = !on;\n","  if (v) v.hidden = !on;\n  V3.drawing = on;\n")
 bd="    if (d.t === 'beard' && net.role === 'host') {";assert s.count(bd)==1
-s=s.replace(bd,"    if (d.t === 'pool' && net.role === 'host') { if (world.players[1] && !world.started) V3.pool.pay(world.players[1], d.d); return; }   // what the guest won or lost at the pool table\n"+bd)
+s=s.replace(bd,"    if (d.t === 'ks') { V3.kilda.seatFrom(d); return; }                 // the other one's on a ride in St Kilda\n    if (d.t === 'pool' && net.role === 'host') { if (world.players[1] && !world.started) V3.pool.pay(world.players[1], d.d); return; }   // what the guest won or lost at the pool table\n"+bd)
 open('game/index.html','w',encoding='utf-8',newline='\n').write(s);print('ok',len(s))

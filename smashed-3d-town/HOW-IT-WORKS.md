@@ -11,10 +11,12 @@ Plain three.js r128 and hand-written scripts. No bundler, no packages in the gam
 | `game/street.js` | Jared's house, High Street, the showroom, the GV, the pool table | edit directly |
 | `game/town.js` | the tools every place is built with, walking rules, cameras | edit directly |
 | `game/town2.js`, `town3.js`, `town4.js` | roads and mall, lake, skate park and pool centre | edit directly |
+| `game/kilda.js` | St Kilda: the tram, ground, walking, cameras, people, rides. See the bottom of ST-KILDA.md | edit directly |
+| `game/kilda-*.js` | the places in St Kilda, one file each | edit directly |
 | `game/pool8.js` | 8-ball rules, the three locals, bets | edit directly |
 | `game/trip.js` to `trip4.js` | the three mushroom trips | edit directly |
 
-Script order matters: three, view3d, town, town2, town3, town4, trip, trip2, trip3, trip4, street, pool8. `street.js` calls `V3.buildTown` at the end of its build, so anything that adds to `V3.townParts` has to load before `street.js`.
+Script order matters: three, view3d, town, town2, town3, town4, kilda, kilda-park, kilda-rides, kilda-shore, kilda-pier, kilda-strip, kilda-pub, kilda-cakes, kilda-life, trip, trip2, trip3, trip4, street, pool8. `street.js` calls `V3.buildTown` at the end of its build, so anything that adds to `V3.townParts` has to load before `street.js`.
 
 `python build.py` rebuilds and checks every script. To play it, serve `game/` with any small web server and open `index.html`.
 
@@ -23,7 +25,8 @@ Script order matters: three, view3d, town, town2, town3, town4, trip, trip2, tri
 - Places outside the lobby are drawn in metres inside the street group: x east, z south (towards the camera), ground at y = `F` = -.4.
 - Shepparton's origin is pixel (20000, 6000): `V3.SM.mx(px)` and `V3.SM.mz(py)` turn a player's position into metres. It runs from about x -265 to 51 and z -56 to 185.
 - `o.x < 3000` means the lobby or arena. Anything past that is outside.
-- `V3.placeAt(player)` returns `lobby`, `street`, `shop` or `gv`. `mid.js`, `tail.js` and `street.js` check for those names by hand in the camera, fog, cutaway and lights, so a new place name has to be added in each.
+- St Kilda's origin is pixel (40000, 6000): `V3.KM.mx(px)` and `V3.KM.mz(py)`.
+- `V3.placeAt(player)` returns `lobby`, `street`, `shop`, `gv`, `kilda` or `kbar` (inside the pub). `mid.js`, `tail.js` and `street.js` check for those names by hand in the camera, fog, cutaway and lights, so a new place name has to be added in each.
 
 ## Adding a place
 `town.js` gives each part a toolkit: `V3.townParts.push(V => { ... })`. It has:

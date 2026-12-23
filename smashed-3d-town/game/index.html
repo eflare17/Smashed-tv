@@ -275,6 +275,15 @@
 <script src="town2.js"></script>
 <script src="town3.js"></script>
 <script src="town4.js"></script>
+<script src="kilda.js"></script>
+<script src="kilda-park.js"></script>
+<script src="kilda-rides.js"></script>
+<script src="kilda-shore.js"></script>
+<script src="kilda-pier.js"></script>
+<script src="kilda-strip.js"></script>
+<script src="kilda-pub.js"></script>
+<script src="kilda-cakes.js"></script>
+<script src="kilda-life.js"></script>
 <script src="trip.js"></script>
 <script src="trip2.js"></script>
 <script src="trip3.js"></script>
@@ -2306,7 +2315,7 @@ function lobbyAreas(r, shut) {                       // 3D: the lobby, and High 
   const a = [{ x0: ARENA.wall + r, y0: ARENA.wall + r, x1: ARENA.w - ARENA.wall - r, y1: ARENA.h - ARENA.wall - r }];
   return shut ? a : a.concat(V3.streetAreas(r));
 }
-function lobbyInside(x, y) { return lobbyAreas(0).some(a => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1); }
+function lobbyInside(x, y) { if (x > 30000) return V3.kilda.air(x, y); return lobbyAreas(0).some(a => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1); }
 // the lobby's walls: put o back in the nearest place it can be; says which way it hit
 function lobbyClamp(o, r, shut) {
   let bx = o.x, by = o.y, bd = Infinity;
@@ -8914,7 +8923,7 @@ function camApply() { const v = camView(); if (v.z === 1 && v.cy === ARENA.h / 2
 function screenToWorld(x, y, air) { return V3.drawing ? V3.pick(x, y, air) : { x, y }; }
 function zoomButton() { return { x: ARENA.w - ARENA.wall - 24, y: ARENA.wall + 64, r: 16 }; }   // b270: down a bit, clear of the full-screen buttons
 function drawZoomButton() {
-  if (V3.fp || (V3.pool && V3.pool.t)) return;
+  if (V3.fp || V3.busy || (V3.pool && V3.pool.t)) return;
   if (cal.on) return;
   const b = zoomButton();
   ctx.save();
@@ -10299,7 +10308,7 @@ function selectSlot(i) {
   else HOTBAR.flash = { i, until: performance.now() + 350 };
 }
 function drawHotbar(w) {
-  if (V3.fp || (V3.pool && V3.pool.t)) return;
+  if (V3.fp || V3.busy || (V3.pool && V3.pool.t)) return;
   const p = localPlayer();
   if (!p || cal.on || w.over || (w.slotSecret && w.slotSecret.room)) return;
   const g = hotbarGeo(w), now = performance.now();
@@ -10452,7 +10461,7 @@ function lobbyLabel(w, p) {
   if (p.dive) return null;
   if (p.tramp) return trampHigh(p) ? 'JUMP OFF' : 'CLIMB OFF';   // b326 (b327)
   if (p.air) return null;
-  if (V3.tripNear && V3.tripNear(p)) return V3.tripLabel(p); if (V3.streetReady) { const d = V3.door(w, p); if (d) return d.label; if (V3.pool.t) return 'LEAVE'; if (V3.poolNear(p)) return 'PLAY POOL'; const tl = V3.townLabel && V3.townLabel(p); if (tl) return tl; }
+  if (V3.busy && p === localPlayer()) return null; if (V3.tripNear && V3.tripNear(p)) return V3.tripLabel(p); if (V3.streetReady) { const d = V3.door(w, p); if (d) return d.label; if (V3.pool.t) return 'LEAVE'; if (V3.poolNear(p)) return 'PLAY POOL'; const tl = V3.townLabel && V3.townLabel(p); if (tl) return tl; }
   { const bq = bbqLabel(w, p); if (bq) return bq; }      // b330
   { const fl = farmLabel(w, p); if (fl) return fl; }     // b332: the weed bed, the seeds, the can, selling
   const gn = gymNear(w, p); if (gn) return gn.label;
@@ -10484,14 +10493,14 @@ function drawTrampJumpButton() {
   ctx.restore();
 }
 function drawCarryButton() {
-  if (V3.fp || (V3.pool && V3.pool.t)) return;
+  if (V3.fp || V3.busy || (V3.pool && V3.pool.t)) return;
   const b = carryButton();
   if (!b) return;
   ctx.fillStyle = 'rgba(20,12,28,0.72)'; ctx.strokeStyle = '#f7a8ff'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#f7a8ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText(b.label, b.x, b.y);
+  { const W = b.label.split(' '), L = []; for (const q of W) { const k = L.length - 1; if (k >= 0 && (L[k] + ' ' + q).length <= 9) L[k] += ' ' + q; else L.push(q); } if (b.label.length <= 9) { L.length = 0; L.push(b.label); } if (L.length > 2) ctx.font = 'bold 10px ui-sans-serif, system-ui, sans-serif'; L.forEach((q, i) => ctx.fillText(q, b.x, b.y + (i - (L.length - 1) / 2) * (L.length > 2 ? 11 : 13))); }
   ctx.textBaseline = 'alphabetic';
 }
 function toggleCarry(w) { lobbyAction(w, w.players[0]); }
@@ -11199,6 +11208,7 @@ function wireConn(conn) {
       if (CHARS[d.c]) { pickedChar[1] = d.c; const cs = document.getElementById('charSel'); if (cs) cs.value = d.c; }
       return;
     }
+    if (d.t === 'ks') { V3.kilda.seatFrom(d); return; }                 // the other one's on a ride in St Kilda
     if (d.t === 'pool' && net.role === 'host') { if (world.players[1] && !world.started) V3.pool.pay(world.players[1], d.d); return; }   // what the guest won or lost at the pool table
     if (d.t === 'beard' && net.role === 'host') {                     // b274: the guest's hair
       const b = d.b | 0; if (b >= 0 && b < BEARDS.length) { GUEST_BEARD = b; if (world.players[1]) world.players[1].beard = b; }
@@ -13736,7 +13746,7 @@ function renderBase3D(w, hudRight) {
   const npc = w.goth ? (w.goth.carrier >= 0 || cal.on ? null : w.goth) : lobbyGoth(w);   // b294: in Protect Gothica she's in the run
   const cast = npc ? w.players.concat([npc]) : w.players;
   const byDepth = (towerOn || npc) ? cast.slice().sort((a, b) => a.y - b.y) : cast;
-  V3.turnCast(byDepth);
+  V3.seatCast(byDepth); V3.turnCast(byDepth);
   // tall lobby props, each drawn just before the first character standing in front of it
   const deep = [];
   towerDrawn = true;
@@ -13748,7 +13758,7 @@ function renderBase3D(w, hudRight) {
     while (deep.length && p.y >= deep[0].y) deep.shift().draw();
     if (!p.alive) continue;
     const dzp = p.dive === DIVE.SWIM ? 0 : (p.dz || 0);
-    if ((V3.pool.t || V3.fp) && p === localPlayer()) continue;   // leaning over the table, or looking out of his eyes
+    if ((V3.pool.t || V3.fp || (V3.busy && V3.busy.hideMe)) && p === localPlayer()) continue;   // leaning over the table, or looking out of his eyes
     if (p.npc) {                                       // no ring, tips or bars over her
       V3.ent(p.x, foot(p), 140, 128, dzp, p.dive ? 16 : 0);
       if (p.prot && p.hp <= 0) drawThrownGoth(Object.assign({}, p, { thrown: 'floor', dz: 0 }));
@@ -13786,7 +13796,7 @@ function renderBase3D(w, hudRight) {
     drawHeldSnag(p);                                 // b330
     drawHeldCan(p);                                  // b332
     V3.over(p.x, foot(p), dzp);
-    if (p === localPlayer() && !w.started && !p.sit && !V3.pool.t && !V3.fp) {            // what E does here
+    if (p === localPlayer() && !w.started && !p.sit && !V3.pool.t && !V3.fp && !V3.busy) {            // what E does here
       const lab = lobbyLabel(w, p);
       if (lab) { const ty = p.y - 88 - dzp; ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(actKey() + ': ' + lab, p.x, ty); ctx.fillStyle = '#ffe7b0'; ctx.fillText(actKey() + ': ' + lab, p.x, ty); ctx.textAlign = 'left'; }
     }

@@ -1,0 +1,8 @@
+// for the St Kilda tests: opens the game, waits for St Kilda to be built, and puts Jared at x, z (St Kilda metres)
+// ONLY=park builds just the parts whose name starts with that (and the ground), which is quicker. Not more than 3 of these tests run at once: the rest wait their turn.
+const C=require('./common'),fs=require('fs'),os=require('os'),DIR=os.tmpdir()+'/smashed-slots';
+const slot=async()=>{fs.mkdirSync(DIR,{recursive:true});for(let t=0;;t++){for(let i=0;i<3;i++){const f=DIR+'/'+i;try{fs.writeFileSync(f,String(process.pid),{flag:'wx'});process.on('exit',()=>{try{fs.unlinkSync(f)}catch(e){}});for(const s of ['SIGTERM','SIGINT'])process.on(s,()=>process.exit(143));return}catch(e){let ok=false;try{process.kill(+fs.readFileSync(f,'utf8'),0);ok=true}catch(e){}if(!ok)try{fs.unlinkSync(f)}catch(e){}}}if(t===0)console.log('waiting for a turn');await new Promise(r=>setTimeout(r,700+Math.random()*500))}};
+exports.start=async()=>{await slot();const h=await C.start();return{...h,go:async(opt,name)=>{const p=await h.open(opt,name);await p.evaluate(o=>{if(o)window.KILDA_ONLY=o;V3.chk=1e12;V3.scale=.15;V3.size()},process.env.ONLY||'');await p.waitForFunction(()=>V3.streetReady,null,{timeout:120000,polling:100});await p.evaluate(()=>V3.kilda.need());return p}}};
+exports.put=(p,x,z,id=0)=>p.evaluate(([x,z,id])=>{const w=world.players[id];w.x=V3.KM.px(x);w.y=V3.KM.py(z);w.vx=w.vy=0},[x,z,id]);
+exports.at=(p,id=0)=>p.evaluate(id=>{const w=world.players[id];return[+V3.KM.mx(w.x).toFixed(1),+V3.KM.mz(w.y).toFixed(1)]},id);
+exports.light=p=>p.evaluate(()=>{V3.noMirror=true;V3.gfx(false);V3.scale=.6;V3.size();setZoom(1)});

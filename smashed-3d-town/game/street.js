@@ -30,10 +30,11 @@ const TABLES = [{ cx: -63.9, cz: -2.5 }, { cx: -63.9, cz: -9 }];
 
 V3.streetAreas = r => AREAS.map(a => ({ x0: a.x0 + r, y0: a.y0 + r, x1: a.x1 - r, y1: a.y1 - r }));
 V3.streetPush = (o, r) => { if (o.x > 3000) for (const s of SOLIDS) pushOutOfBox(o, r, s); };
-V3.placeAt = o => { if (!o || o.x < 3000) return 'lobby'; const x = mx(o.x), z = mz(o.y); return inA(A(.4, -13, 12.4, .75), x, z) ? 'shop' : inA(A(-68, -16, -37, 3.7), x, z) ? 'gv' : 'street'; };
+V3.placeAt = o => { if (!o || o.x < 3000) return 'lobby'; if (o.x > 30000) return V3.kilda.placeAt(o); const x = mx(o.x), z = mz(o.y); return inA(A(.4, -13, 12.4, .75), x, z) ? 'shop' : inA(A(-68, -16, -37, 3.7), x, z) ? 'gv' : 'street'; };
 // E at a door (the same answer on either screen)
 V3.door = (w, p) => {
   if (!p || !p.alive || w.started || p.dive || p.sit || p.lift || p.leg || NPC_GOTH.carrier === p.id) return null;
+  if (p.x > 3000 && V3.kilda) { const d = V3.kilda.door(w, p); if (d) return d; }   // the tram, and doors in St Kilda (kilda.js)
   if (Math.hypot(p.x - LOBBY_DOOR.x, p.y - LOBBY_DOOR.y) < 46) return { label: 'GO OUT', go: q => { q.x = px(HOUSE.x); q.y = py(4.2); q.fx = 0; q.fy = 1; } };
   if (p.x > 3000 && Math.abs(mx(p.x) - HOUSE.x) < 1.1 && mz(p.y) < 3.6 && mz(p.y) > 1.5) return { label: 'GO IN', go: q => { q.x = 790; q.y = 440; q.fx = -1; q.fy = 0; } };
   return null;
@@ -226,12 +227,13 @@ V3.buildStreet = async K => {
     const n = L.pts.filter(l => l.visible).length, cut = tmp.length > n ? tmp[n].k : 99; let j = 0; for (const l of L.pts) { if (!l.visible) continue; const f = tmp[j++]; if (!f) { l.intensity = 0; continue; } l.position.set(f.x, f.y, f.z); l.color.copy(f.c); l.distance = f.d; l.intensity = f.i * Math.min(1, Math.max(0, (cut - f.k) / 5)); } };
   const spotAt = (l, c, i, x, y, z, tx, tz, an, d, sh) => { l.color.set(c); l.intensity = i; l.position.set(X(SX) + x * U, y * U, Z(SY) + z * U); l.target.position.set(X(SX) + tx * U, 0, Z(SY) + tz * U); l.angle = an; l.distance = d; };
   // what's on show, and the mood, in each place
-  V3.streetEnter = (pl, L) => { const inn = pl !== 'street'; STR.visible = true; STR.position.y = (inn ? .3 : .4) * U; for (const g in G) G[g].visible = true;
+  V3.streetEnter = (pl, L) => { if (pl[0] === 'k') return V3.kilda.enter(pl, L); const inn = pl !== 'street'; STR.visible = true; STR.position.y = (inn ? .3 : .4) * U; for (const g in G) G[g].visible = true;
     if (V3.townShow) V3.townShow(pl); if (pl === 'street') G.gvin.visible = false; if (pl === 'shop') { for (const g of ['shoproof', 'shopfront', 'gvin']) G[g].visible = false; } if (pl === 'gv') for (const g in G) G[g].visible = g === 'gvin' || g === 'gvs';
     L.hemi.color.set(inn ? 0xc8bcc0 : 0x7f8cd4); L.hemi.groundColor.set(inn ? 0x7a563e : 0x5e4a40); L.hemi.intensity = pl === 'gv' ? .8 : inn ? .55 : .66; L.sun.color.set(0xffa566); L.sun.intensity = pl === 'gv' ? 0 : inn ? .3 : .95; L.fill.color.set(0x9fb0ff); L.fill.intensity = inn ? .22 : .3;
     if (pl === 'shop') { spotAt(L.lamp, 0xfff2e0, 2.2, 6.4, 5.4, -4, 6.4, -4.6, 1, 26); spotAt(L.gym, 0xffd9a8, 1.6, 6.4, 5, -9, 6.4, -9.4, .7, 20); }
     if (pl === 'gv') { spotAt(L.lamp, 0xffd9a8, 3.6, -60, 9.5, 3, -60, -5, 1, 48); spotAt(L.gym, 0xffcc98, 3.2, -46, 9.5, 3, -46, -6, 1, 48); } };
   V3.streetTick = (pl, tgt, L, now, dt) => {
+    if (pl[0] === 'k') { V3.kilda.tick(pl, tgt, L, now, dt); V3.streetLights(pl, tgt, L); poolStep(dt); return; }
     if (pl === 'street') { const tx = (tgt.x - X(SX)) / U, tz = (tgt.z - Z(SY)) / U; for (const q of POSTS) q.d = Math.hypot(q.x - tx, (q.z - tz) * .8); POSTS.sort((a, b) => a.d - b.d); [L.lamp, L.gym].forEach((l, i) => { const q = POSTS[i]; spotAt(l, q.c, q.i * Math.min(1, Math.max(0, (24 - q.d) / 7)), q.x, q.y, q.z, q.tx, q.tz, .98, 26); }); if (V3.townTick) V3.townTick(tgt, L, now, dt); }
     V3.streetLights(pl, tgt, L); if (pl === 'shop') G.shopfront.visible = Math.abs(V3.yaw) > 1.3; G.gvs.visible = pl === 'gv' && Math.cos(V3.yaw) < .25;
     if (V3.houseNeon) { const k = Math.sin(now * 13) * Math.sin(now * 2.7) > .94 ? .5 : 1; V3.houseNeon.color.setRGB(2.3 * k, 1.3 * k, 1.7 * k); }
@@ -265,11 +267,13 @@ V3.buildStreet = async K => {
     if (P.msgT > 0) { g.globalAlpha = Math.min(1, P.msgT * 2); g.font = '900 30px Impact, "Arial Narrow", ' + F; g.lineWidth = 6; g.strokeStyle = 'rgba(10,6,14,.85)'; g.lineJoin = 'round'; g.strokeText(P.msg, 430, 236); g.fillStyle = '#ffd25e'; g.fillText(P.msg, 430, 236); g.globalAlpha = 1; }
     g.shadowBlur = 0; P.btn = P.buttons ? P.buttons(t) : []; if (P.over) P.over(g, t, at); for (const b of P.btn) { g.fillStyle = 'rgba(27,20,32,.88)'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#8a6a4a'; g.lineWidth = 2; g.strokeRect(b.x, b.y, b.w, b.h); g.fillStyle = '#f4ead8'; g.font = 'bold 13px ' + F; g.fillText(b.t, b.x + b.w / 2, b.y + b.h / 2 + 5); } g.restore(); };
   // camera for each place
-  V3.streetCam = (pl, me, lvl) => { const x = mx(me.x), z = mz(me.y), ff = Math.min(1, Math.max(0, (Math.abs(V3.yaw) - .5) / .7)), cl = (v, a, b, e = 0) => Math.max(a - e * ff, Math.min(b + e * ff, v)); if (P.t && pl === 'gv') { const q = V3.poolView(); return { x: q.x, y: q.y, z: q.z + .09 * Math.cos(V3.yaw), x: q.x + .09 * Math.sin(V3.yaw), D: 9.05 * (1 + .1 * Math.sin(V3.yaw) ** 2), p: 1.22, rg: 12, k: 4 }; }
+  V3.streetCam = (pl, me, lvl) => { if (pl[0] === 'k') return V3.kilda.cam(pl, me, lvl); const x = mx(me.x), z = mz(me.y), ff = Math.min(1, Math.max(0, (Math.abs(V3.yaw) - .5) / .7)), cl = (v, a, b, e = 0) => Math.max(a - e * ff, Math.min(b + e * ff, v)); if (P.t && pl === 'gv') { const q = V3.poolView(); return { x: q.x, y: q.y, z: q.z + .09 * Math.cos(V3.yaw), x: q.x + .09 * Math.sin(V3.yaw), D: 9.05 * (1 + .1 * Math.sin(V3.yaw) ** 2), p: 1.22, rg: 12, k: 4 }; }
     const zm = lvl === 0 ? 1.45 : lvl === 1 ? 1 : .72; if (pl === 'shop') return { x: X(SX) + cl(x, 4.6, 8.2, 1.5) * U, y: 1.6, z: Z(SY) + cl(z, -9, -2.6, 1.5) * U, D: 37 * zm, p: .63, rg: 9 }; if (pl === 'gv') return { x: X(SX) + cl(x, -62, -42.5, 3.5) * U, y: 1.4, z: Z(SY) + cl(z, -12, -.5, 1.5) * U, D: 40 * zm, p: .7, rg: 9 };
     if (V3.townCam) { const q = V3.townCam(x, z, zm, lvl); if (q) return q; }
     return { x: X(SX) + cl(x, -66, 45) * U, y: lvl === 0 ? 5 : 4.2, z: Z(SY) + cl(z, 1, 14) * U - 1.5, D: (42 + 8 * Math.max(0, -Math.cos(V3.yaw))) * zm, p: .4 - .11 * Math.max(0, -Math.cos(V3.yaw)), rg: lvl === 0 ? 14 : 8 }; };
-  if (V3.buildTown) V3.buildTown({ ...K, STR, EX, G, grain, words, flat, bx, tree, gum, lens, mats, FIX, fx, POSTS, SOLIDS, AREAS, boxPx, A, px, py, mx, mz, SX, SY, U });
+  const KT = { ...K, STR, EX, G, grain, words, flat, bx, tree, gum, lens, mats, FIX, fx, POSTS, SOLIDS, AREAS, boxPx, A, px, py, mx, mz, SX, SY, U };
+  if (V3.buildTown) V3.buildTown(KT);
+  if (V3.buildKilda) V3.buildKilda(KT);
   V3.streetReady = true;
 };
 }
