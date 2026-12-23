@@ -17,7 +17,7 @@
 const F = -.4, PI = Math.PI, PX = 1.82 / 88, K0 = V3.kilda;                                  // PX: how many metres one dot of a drawing is
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ss = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const h1 = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); }, pick = L => L[Math.random() * L.length | 0], mod = (a, n) => ((a % n) + n) % n;
-const world1 = () => net.role === 'client' ? net.view : world, mx = x => V3.KM.mx(x), mz = y => V3.KM.mz(y);
+const world1 = () => { try { return net.role === 'client' ? net.view : world; } catch (_) { return null; } /* the game's own script hasn't started yet */ }, mx = x => V3.KM.mx(x), mz = y => V3.KM.mz(y);
 // a line to the other player, for the things that only happen when somebody presses E
 const HEAR = []; let line = null; const tell = d => { if (net.conn && net.conn.open) net.conn.send({ t: 'life', ...d }); };
 setInterval(() => { const c = net.conn; if (!c || c === line || !c.on) return; line = c; c.on('data', d => { if (d && d.t === 'life' && net.conn === c) for (const f of HEAR) f(d); }); }, 400);
