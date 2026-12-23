@@ -195,9 +195,8 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 ## Still to fix (lead's list for joining up)
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
 - Coaster: for the first second or two of the outside shot your car's still behind the station posts. The outside shot hasn't been looked at on an upright phone.
-- Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
 - Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
-- The pub: while you're being carried the metres sign covers part of the band's name; when the building sinks there's a flat dark floor where it stood; the merch table near the door stops you dead.
+- The pub: while you're being carried the metres sign covers part of the band's name; when the building sinks there's a flat dark floor where it stood.
 - Nobody has heard any of the sound: band, organ, laughs, waves, bell, gulls, buskers, chatter. Loudness is only measured.
 - People brush through each other and the bin chickens now and then. With two players side by side, a walker can step round a different side on each screen for a moment.

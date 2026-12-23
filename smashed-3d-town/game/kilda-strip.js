@@ -177,7 +177,7 @@ V3.kildaParts.push({ name: 'strip-theatre', box: [-6, -26, 26, 6.2], far: 78, re
     V.hide(fg, x0, 2.2, x1, 2.6, 2.2); solid(x0, 2.2, x1, 2.6); V.fx('kilda', m + L / 2 - .7, F + 2.4, 3.3, 0xffb868, 1.4, 8); }
   for (const [x, c] of [[-12.9, 0x2f5a4a], [-12.2, 0x5a3a2a], [27.2, 0x2f5a4a]]) { b.raw.box(c, x, F, 3.05, .55, .95, .55); b.raw.box(0x1c1a22, x, F + .95, 3.05, .6, .08, .6); solid(x - .28, 2.77, x + .28, 3.33); }
   // stand back and look up when you're facing it. Any other way round it's the usual camera
-  const cam = V.cam([-9, 3.4, 29, 22.5], {}); V.tick((now, dt, x, z) => { const k = facing(), far = cl((z - 5) / 4, 0, 1); cam.D = mix(48, mix(66, 102, far), k); cam.y = mix(5.4, mix(11, 14.6, far), k); cam.p = mix(.29, mix(.17, .125, far), k); cam.rg = mix(10, 26, k); }, true);
+  const cam = V.cam([-9, 3.4, 29, 22.5], {}); V.tick((now, dt, x, z) => { const k = facing(), far = cl((z - 5) / 4, 0, 1); cam.D = mix(48, mix(innerWidth < innerHeight ? 76 : 66, innerWidth < innerHeight ? 134 : 102, far), k); /* further back on an upright phone, so the whole sign fits */ cam.y = mix(5.4, mix(11, 14.6, far), k); cam.p = mix(.29, mix(.17, .125, far), k); cam.rg = mix(10, 26, k); }, true);
   b.done(); } });
 
 // ================================================================== THE CLOCK TOWER: it tells the real time
