@@ -66,5 +66,6 @@ Once: `cd tests`, `npm install`, `npx playwright install chromium`. Pictures lan
 | `node phone.js`, `trip-look.js`, `flash.js red` | phone controls, a moment of a trip, the flashing check |
 | `node flash-count.js` | checks the flash counter itself on made-up flashes. Run it first: the old counter inside `flash.js` could never count anything, so every all-clear before 23 December 2026 meant nothing |
 | `FROM=8@20 FOR=6 SHOTS=1 node flash.js gold` | just 6 seconds of a trip, and pictures of the worst one |
+| `node flash-parts.js red blue gold` | whole trips through the flash counter in 8-second pieces, 2 at a time. Use this one: `flash.js` on a whole trip can run out of time |
 | `node kilda-flash.js` | the flashing check around St Kilda (`ONE=trams` for some of it) |
 | `python sheet.py out/all.jpg a b c d` | puts pictures on one sheet |
