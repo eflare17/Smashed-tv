@@ -188,6 +188,8 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - A building that ducks out of the way leaves its flat roof on the ground on purpose, as in Shepparton: it shows where the walls still are.
 - `tests/kilda-fence.js` tries every step from the street and from inside the fun park: nobody gets in without the gate, every place can be reached, and there's nowhere to get trapped. Run it again after moving anything solid.
 - To keep the picture light: big shapes swap to a simpler copy of themselves past 40 m and again past 66 m (`simple` and `farTick` in `kilda.js`; put `noFar` in a material's userData to keep a shape out of it), the two nearest lamps take turns doing their shadows, and `tests/kilda-sweep.js` measures the weight from all over.
+- Nothing flashes more than 3 times a second, and now it's really measured. A tram's windows blur into one streak above 5 m a second (`streak` in `kilda-strip.js`). In the trips your eyes lag by 5 to 11 hundredths of a second (`V3.tripLag` in `trip2.js`), which is what stops the patterns flashing as they rush past.
+- Life painted two crossings on the road, at x 55 and x -61.3, for the people waiting to cross.
 
 ## Still to fix (lead's list for joining up)
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
@@ -197,4 +199,5 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
 - Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
 - The pub: while you're being carried the metres sign covers part of the band's name; when the building sinks there's a flat dark floor where it stood; the merch table near the door stops you dead.
-- Nobody has heard any of the sound: band, organ, laughs, waves, bell, gulls. Loudness is only measured.
+- Nobody has heard any of the sound: band, organ, laughs, waves, bell, gulls, buskers, chatter. Loudness is only measured.
+- People brush through each other and the bin chickens now and then. With two players side by side, a walker can step round a different side on each screen for a moment.
