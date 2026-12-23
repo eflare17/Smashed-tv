@@ -194,7 +194,7 @@ let SLAB = null; const cakePic = (g, n, flip) => { if (!SLAB) { SLAB = document.
   for (const [c, x, y, w, h] of [['#fff6e8', 18, 83, 92, 4], ['#d8c8b4', 20, 87, 88, 2], ['#d8a030', 18, 85, 92, 1], ['#f0e4d0', 56, 89, 16, 12], ['#c8b8a4', 66, 89, 6, 12], ['#fff6e8', 44, 100, 40, 4], ['#c8b8a4', 46, 103, 36, 2]]) D(q, c, x, y, w, h); for (let i = 0; i < n * 2; i++) D(q, ['#c8842e', '#ffdc6a', '#fffaf0', '#5a2c1a'][i % 4], 22 + (i * 29) % 84, 81 + (i % 2), 2, 2); g.save(); if (flip) { g.translate(PW, 0); g.scale(-1, 1); } g.drawImage(t, 0, 0); g.restore(); };
 
 // ================================================================== THE STREET
-V3.kildaParts.push({ name: 'cakes', box: [80, -60, 117, 5], far: 78, replaces: ['cakes'], build(V) {
+V3.kildaParts.push({ name: 'cakes', box: [80, -60, 117, 5], view: [84, -80, 120, 5], far: 78, replaces: ['cakes'], build(V) {
   const { THREE, T, GEO, M, grain, col, rn } = V, SH = new Sheet(2048, 1024, true), LT = new Sheet(1024, 1024, false), CAKES = [], WARM = 0xffb868;
   // a bag that also knows which bit of the sheet goes where
   class Bag extends V.Bag { constructor(s) { super(); this.s = s; this.t = []; const w = s.white; this.wu = (w[0] + w[2] / 2) / s.w; this.wv = 1 - (w[1] + w[3] / 2) / s.h; }

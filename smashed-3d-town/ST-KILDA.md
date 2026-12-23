@@ -191,7 +191,6 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
 - On an upright phone the fun park's front view cuts off the outside of both towers.
 - The first few seconds of the coaster ride go through posts close to the camera.
-- Inside the fun park looking west is the heaviest view of all: 727 calls and 688 thousand triangles with everyone's parts on. Bring it down before Life adds people.
 - A guest halfway through the laughing clowns when a run starts probably loses the $5. Not tested.
 - Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
