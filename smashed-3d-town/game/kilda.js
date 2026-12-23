@@ -52,6 +52,7 @@ const BAR = { was: null }, bar = on => { const b = document.getElementById('bar3
 const start = m => { stop(); V3.busy = m; m.t = 0; m.btn = []; bar(false); return m; };
 const stop = () => { const m = V3.busy; if (!m) return; V3.busy = null; setSeat(null); bar(true); grab = null; if (m.end) m.end(); if (m.cam && RELOOK) RELOOK(); };
 const leave = () => { const m = V3.busy; if (m && (!m.leave || m.leave() !== false)) stop(); };
+K0.stop = () => stop();       // off whatever you're on, no questions (for the tests)
 let grab = null, RELOOK = null, sent = 0;
 // where you're sitting, if you're on something: { x, z, h } in metres. The other player sees it too
 const setSeat = s => { const p = localMe(), id = net.role === 'client' ? 1 : 0; if (s) V3.seats[id] = { px: px(s.x), py: py(s.z), x: s.x, z: s.z, h: s.h || 0 }; else delete V3.seats[id]; const now = performance.now(), on = !!s; if (net.conn && net.conn.open && (now - sent > 90 || !on)) { if (on || sent) net.conn.send(on ? { t: 'ks', x: +s.x.toFixed(2), z: +s.z.toFixed(2), h: +(s.h || 0).toFixed(2) } : { t: 'ks', off: 1 }); sent = on ? now : 0; } };
