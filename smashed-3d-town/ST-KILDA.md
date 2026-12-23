@@ -184,19 +184,17 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Tyson saw the first laughing face (a ginger showman in a straw hat) and wanted it more like the one he made in his voxel game. Being redone from that: cream moon face, sunburst, red, yellow and blue towers with silver domes. The sign still says MOONY PARK.
 - Anything between the camera and Jared goes see-through just around him, and anything looming right at the camera fades out (`addPeek` in `src/head.js`). It works by itself on every normal material; put `noPeek: true` in a material's `userData` to leave it out.
 - Beat someone at the eating contest and they're too full to go again for 5 minutes, so nobody can farm Nanna Vera.
+- A building that ducks out of the way leaves its flat roof on the ground on purpose, as in Shepparton: it shows where the walls still are.
+- `tests/kilda-fence.js` tries every step from the street and from inside the fun park: nobody gets in without the gate, every place can be reached, and there's nowhere to get trapped. Run it again after moving anything solid.
 
 ## Still to fix (lead's list for joining up)
-- The dark blocks standing in for the town behind look like holes in the skyline near the clock tower.
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
-- The baths' own footpath should say THE SALTY DOME.
 - On an upright phone the fun park's front view cuts off the outside of both towers.
 - The first few seconds of the coaster ride go through posts close to the camera.
-- Fun park walls: only the gate has been tried for getting in without paying. Try the whole length, inside and out.
 - Inside the fun park looking west is the heaviest view of all: 727 calls and 688 thousand triangles with everyone's parts on. Bring it down before Life adds people.
-- When the carousel sinks out of the way its roof lies on the ground like a striped mat. The big wheel does something similar with its glowing rings.
 - A guest halfway through the laughing clowns when a run starts probably loses the $5. Not tested.
 - Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
-- When the parked tram on Cake Street sinks out of the way it leaves a flat pale slab. Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
+- Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
 - The pub: while you're being carried the metres sign covers part of the band's name; when the building sinks there's a flat dark floor where it stood; the merch table near the door stops you dead.
 - Nobody has heard any of the sound: band, organ, laughs, waves, bell, gulls. Loudness is only measured.
