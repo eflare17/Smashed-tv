@@ -104,10 +104,10 @@ x east, z south (towards the camera and the bay). The ground is y = `F` (-.4). H
 | Clock tower garden | -84, -8 to -66, 5 | yes | grey box for the tower -75, -3 to -71, 1 |
 | Pub | -52, -22 to -14, 3 | no (building) | its terrace may come forward to z 3. Inside room: draw it at -50, -62 to -20, -40 |
 | Theatre | -6, -26 to 26, 3 | no (building) | |
-| Fun park, all of it | 34, -48 to 84, 3 | no | |
+| Fun park, all of it | 34, -48 to 84, 3 | no | coaster station inside at 40.5, -26 to 44, -10: Rides keeps that clear |
 | Fun park, the edge (Moony) | the outer 6 m on each side, and z -7 to 3 at the front | no | coaster, walls, face. Gate in the middle at x 59 |
 | Fun park, inside (Rides) | 40.5, -41.5 to 77.5, -7 | Moony adds it | keep x 55 to 63, z -14 to -7 clear: you arrive there |
-| Cake Street | road and footpaths 90, -60 to 106, 5 | yes | shops 80 to 90 on the west, 106 to 117 on the east |
+| Cake Street | road and footpaths 90, -60 to 106, 5 | yes | shops 84.3 to 90 on the west (the fun park's wall is at 84), 106 to 117 on the east |
 | Sea baths | -56, 24 to -28, 37 | no (building) | stands over the water, front door on the promenade side at z 24 |
 | Beach | -26, 20.6 to 112, 42.4 | yes | slopes from 0 at z 24 to -1.1 at z 42. Water's edge about z 42 |
 | The bay | sea level -1.1 (`V.SEA` is its y) | no | |
@@ -146,8 +146,9 @@ Files load in this order: town4, kilda, park, rides, shore, pier, strip, pub, ca
 **Things to do.** Two kinds of E:
 - `V.door({ at: [x, z], r, label, when(p), go(p, h) })`: moves a player or takes cash as they go through. It runs on the host for whoever pressed E, so it works for both. `h.to(x, z)` moves them, `h.cash(-20)` takes money and says false if they haven't got it.
 - `V.act({ at, r, label, when(p), go(p) })`: starts something on your own screen only. `at` and `label` can be functions.
-- `V.start({ ... })` puts you in a ride or a game: you stop walking, and the bottom bar goes away. All optional: `tick(dt, now)`, `cam(dt)` giving `{ p: [x, y, z], t: [x, y, z], rg, roll }` in metres, `hud(g)`, `buttons()` giving `[{ x, y, w, h, t, f }]`, `down(q, e)`, `move(q, e, held)`, `up(q, e)` for the mouse or a finger in HUD spots, `key(k)` (say true if you used it), `keyup(k)`, `hideMe: true`, `exit` (the words on the way-out button, or false), `leave()` (say false to refuse), `end()`. `V.stop()` ends it. E, Escape and the button all get you off. It ends by itself if a run starts.
+- `V.start({ ... })` puts you in a ride or a game: you stop walking, and the bottom bar goes away. All optional: `tick(dt, now)`, `cam(dt)` giving `{ p: [x, y, z], t: [x, y, z], rg, roll, fov }` in metres (`fov` is how wide the view is, 28 degrees if left out; it goes back by itself), `hud(g)`, `buttons()` giving `[{ x, y, w, h, t, f }]`, `down(q, e)`, `move(q, e, held)`, `up(q, e)` for the mouse or a finger in HUD spots, `key(k)` (say true if you used it), `keyup(k)`, `hideMe: true`, `exit` (the words on the way-out button, or false), `leave()` (say false to refuse), `end()`. `V.stop()` ends it. E, Escape and the button all get you off. It ends by itself if a run starts.
 - `V.seat({ x, z, h })` every frame while you're on something draws you there, on your mate's screen too. `V.seat(null)` puts you back. Leaving a ride does that for you.
+- `V.moveMe(x, z)` puts you down somewhere else when you get off (up to 30 m from where you got on, and somewhere you can stand). It works for the guest too.
 - `V.coins()`, `V.pay(amount)` (minus takes; it reaches the host), `V.say('YOU WIN $20')`, `V.tone(seconds, from, to, volume, 'sine')`, `V.noise(seconds, pitch, q, volume, 'lowpass', endPitch)`, `V.hear(x, z, metres)` 0 to 1 for how close you are.
 - `V.tick((now, dt, x, z, L) => {}, always)` every frame, only while your part is showing unless `always`. `V.hud(g => {}, always)` the same for the HUD. `V.at(x, y, z)` gives the HUD spot of a place.
 - `V.clock()` is the host's clock: use it for anything that moves by itself (trams, rides), so both players see the same.
@@ -175,3 +176,6 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Inside the pub is a real room, built away behind the pub where nobody sees it.
 - Costs are counted over two frames, the way `cost.js` always has. The 900 and 700 thousand limits were set that way.
 - `camera.js`'s "shots go to the pointer from behind" fails on this slow machine with Tyson's untouched copy too (the third shot doesn't leave in time). Not caused by St Kilda; try it on a real PC.
+- Cake Street's west shops are 5.7 m deep, not 10: the first table overlapped them with the fun park.
+- Turned round to the bay, the camera looks down only .09 (was .15), so the sunset fills the top third.
+- `ONLY=` is now set before the page loads. Before that it often built every part anyway, so one part's fault showed up in everyone's pictures.
