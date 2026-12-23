@@ -1,0 +1,3 @@
+(async()=>{const h=await require('./common').start();const p=await h.open({viewport:{width:1280,height:720}},'I');await p.waitForFunction(()=>V3.streetReady,null,{timeout:120000});
+for(const [n,x,z] of [['house',27,8],['mall',-92,-24],['lake e',-166,98],['skate',-150,80],['aqua',-237,98],['lake s',-194,153]]){await p.evaluate(([x,z])=>{const w=world.players[0];w.x=20000+x*44;w.y=6000+z*44-12.6},[x,z]);await p.waitForTimeout(4000);console.log(n,await p.evaluate(()=>{const o=V3.scene3||null;const R=V3.R3;const i=R.info;i.autoReset=false;i.reset();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const a={calls:i.render.calls,tris:i.render.triangles};i.autoReset=true;r(a)})))}))}
+await h.stop()})()

@@ -1,0 +1,8 @@
+// node trip-look.js kind out jobs   jobs: [[name, stage, seconds, yaw, pitch, px, py]]  : stop the trip at a moment and look
+(async()=>{const h=await require('./common').start();const p=await h.open({viewport:{width:1280,height:720}},'T');await p.waitForFunction(()=>V3.tripReady,null,{timeout:240000}).catch(()=>console.log('trip never got ready'));const kind=process.argv[2],jobs=JSON.parse(process.argv[3]);
+await p.evaluate(k=>{V3.chk=1e12;const w=world.players[0];w.x=330;w.y=300;V3.tripStart(w,k);LAST_POINTER='touch'},kind);
+for(const [n,st,s,yaw,pit,px,py] of jobs){await p.evaluate(([st,s,yaw,pit,px,py])=>{V3.chk=1e12;const T=V3.trip,w=world.players[0];if(px!==undefined&&px!==null){w.x=px;w.y=py}T.freeze=0;if(T.st!==st||T.s>s){V3.tripStage(st)}
+ // run it on quickly to the moment asked for
+ const K=V3.TK,dt=.05;T.auto=0;if(yaw!==null&&yaw!==undefined){T.yaw=yaw;T.pit=pit||0}const old=V3.dt;V3.dt=dt;while(T.s<s-.001&&V3.fp&&T.st===st)V3.tripCam(world,dt);if(yaw!==null&&yaw!==undefined&&T.st===st&&!T.keepLook){T.yaw=yaw;T.pit=pit||0}T.freeze=1;T.total=20;T.turnTo=undefined;V3.dt=old},[st,s,yaw,pit,px,py]);
+ await p.waitForTimeout(1200);await p.evaluate(()=>V3.tripFresh());await p.waitForTimeout(3000);await p.evaluate(()=>{V3.R3.info.autoReset=false;V3.R3.info.reset();window.__f=0;const f=()=>{window.__f++;requestAnimationFrame(f)};if(!window.__g){window.__g=1;f()}});await p.waitForTimeout(1500);await p.screenshot({path:`out/${n}.jpg`,type:'jpeg',quality:84});console.log(n,await p.evaluate(()=>JSON.stringify({x:window.__x&&eval(window.__x),st:V3.trip.st,s:+V3.trip.s.toFixed(1),fp:V3.fp,calls:Math.round(V3.R3.info.render.calls/window.__f),ktris:Math.round(V3.R3.info.render.triangles/window.__f/1000)})))}
+await h.stop()})()
