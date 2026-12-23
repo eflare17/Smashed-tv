@@ -45,12 +45,7 @@ const more = V => { const { THREE, M, grain, tex, cv, col, rn } = V;
   const lays = (list, mat, y, uv = .25) => { const g = new THREE.ShapeGeometry(list.map(p => new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z))))), P = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < P.count; i++) u.setXY(i, P.getX(i) * uv, P.getY(i) * uv); g.rotateX(-PI / 2); const o = new THREE.Mesh(g, mat); o.position.y = y; o.receiveShadow = true; V.T.add(o); return o; };
   // a clipped hedge, a bit rough
   const hedge = (b, x0, z0, x1, z1, h, w = .7, c = 0x3c5a2c) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.5)), a = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const t = (i + .5) / n, k = .8 + rn() * .4, x = mix(x0, x1, t), z = mix(z0, z1, t); b.raw.put(V.GEO.box, V.col(c, k), x, V.F + h / 2 - .02, z, L / n + .04, h * (.94 + rn() * .12), w * (.92 + rn() * .16), a); for (let j = 0; j < 2; j++) b.raw.put(V.GEO.ico, V.col(c, k * (1 + rn() * .35)), x + (rn() - .5) * 1.4 * Math.cos(a), V.F + h * (.72 + rn() * .3), z + (rn() - .5) * (Math.abs(Math.sin(a)) > .5 ? 1.4 : w * .8), .26, .2, .24, rn() * 3); } };
-  // the same bags, but thin and small things get fewer sides: nobody can count them, and it halves the weight
-  const { GEO } = V, cy = (n, o) => new THREE.CylinderGeometry(1, 1, 1, n, 1, !!o), sp = (a, b) => new THREE.SphereGeometry(1, a, b), G5 = cy(5), G7 = cy(7), G3 = cy(3, true), G6 = cy(6, true), B1 = sp(6, 4), B2 = sp(8, 6), B3 = sp(10, 8), OC = new THREE.OctahedronGeometry(1, 0), CO = new THREE.CylinderGeometry(0, 1, 1, 5, 1, true);
-  const slim = (g, r) => g === GEO.ball ? (r < .15 ? B1 : r < .4 ? B2 : B3) : g === GEO.cyl ? (r < .08 ? G5 : r < .35 ? G7 : g) : g === GEO.ico ? (r < .1 ? OC : g) : g === GEO.cyl6 ? (r < .02 ? G3 : r < .27 ? G6 : g) : g === GEO.cone && r < .2 ? CO : g;
-  class Bag extends V.Bag { put(g, c, x, y, z, sx = 1, ...o) { return super.put(this.fine ? g : slim(g, sx), c, x, y, z, sx, ...o); } }
-  const place = n => ({ n, raw: new Bag(), pt: new Bag(), gl: new Bag(), done() { this.raw.mesh(V.RAW); this.pt.mesh(V.PAINT, undefined, false); this.gl.mesh(V.GLOW, undefined, false); } });
-  return { Bag, place, quads, sheet, tiled, stucco, brick, archway, trim, up, ribbon, oval, lays, hedge }; };
+  return { quads, sheet, tiled, stucco, brick, archway, trim, up, ribbon, oval, lays, hedge }; };
 
 // a warm lit window, w by h, with an arched top if you want it
 const pane = (o = {}) => (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, o.c0 || '#ffdf9c'); q.addColorStop(.55, o.c1 || '#ffb964'); q.addColorStop(1, o.c2 || '#c9702c'); g.save(); g.beginPath(); if (o.arch) { g.moveTo(0, h); g.lineTo(0, w / 2); g.arc(w / 2, w / 2, w / 2, PI, 0); g.lineTo(w, h); g.closePath(); g.clip(); } g.fillStyle = q; g.fillRect(0, 0, w, h);
@@ -69,7 +64,7 @@ setInterval(() => { const c = net.conn; if (!c || c === line || !c.on) return; l
 
 // ================================================================== THE GRAND PALAVER
 V3.kildaParts.push({ name: 'strip-theatre', box: [-6, -26, 26, 6.2], far: 78, replaces: ['theatre'], build(V) {
-  const { THREE, T, F, GEO, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('palaver');
+  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), b = V.place('palaver');
   const g = new THREE.Group(); g.position.set(10, F, 3); T.add(g);                              // from here on: x -16 to 16, z 0 at the front and minus going back
   const r = new Bag(), p = new Bag(), e = new Bag(), w = K.tiled(K.stucco(), .25), S = K.sheet(), s = S.on(g);
   const CREAM = 0xdcc698, PALE = 0xf0e0b8, SAND = 0xbf9f70, DARK = 0x3a2c2c, GOLD = 0xd8a03a, WINE = 0x5a1622, COPPER = 0x4fa08c;
@@ -156,7 +151,7 @@ V3.kildaParts.push({ name: 'strip-theatre', box: [-6, -26, 26, 6.2], far: 78, re
   for (const q of [-1, 1]) s.put(ghost, 13, 3.4, q * 12.76, 12.9, -25.4 + 0, q * PI / 2, .5); s.put(ghost, 16, 4.4, 0, 10.4, -28.9, PI, .55);
   { const z = -28.92; r.box(0x2a2024, 5, .1, z, 4.4, 4.6, .14); for (let i = 0; i < 9; i++) r.box(0x4a5a52, 5, .2 + i * .5, z - .08, 4.1, .42, .08); r.box(0x2a1a18, -6, 0, z, 1.5, 2.6, .16); p.box(0x2f5a4a, -6, .08, z - .08, 1.15, 2.35, .08); s.put(S.pic(90, 18, (c, W, H) => { R(c, '#141018', 0, 0, W, H); fit(c, 'STAGE DOOR', 5, 4, W - 10, 10, '#ffe2a0', { k: 1.6 }); }), 2.2, .44, -6, 3.1, z - .1, PI, 1.4); e.box([4, 2.7, 1.3], -6, 3.42, z - .3, .5, .1, .2); r.box(0x5a4a44, -8.8, 0, z - .7, 1.7, 1.2, 1.1); r.box(0x3a5a4a, 0, 0, z - .6, 1.2, 1.1, .9); for (const x of [-11, 10.6]) r.cyl(0x6a5a50, x, 0, z - .1, .08, 15.4, GEO.cyl6); for (let i = 0; i < 4; i++) w.box(PALE, -9.6 + i * 6.4, .9, z, .6, 14.5, .3, { a: .85, b: 1 }); }
 
-  r.mesh(RAW, g); p.mesh(PAINT, g, false); e.mesh(GLOW, g, false); w.mesh(g); cr.mesh(RAW, cg); cp.mesh(PAINT, cg, false); S.done();
+  r.mesh(RAW, g); p.mesh(PAINT, g); e.mesh(GLOW, g, false); w.mesh(g); cr.mesh(RAW, cg); cp.mesh(PAINT, cg); S.done();
   solid(-6, -26, 26, 3); V.hide(g, -6, -26, 26, 1.2, 17);
   const cut = new THREE.Object3D(); V.hide(cut, -1.3, 1.6, 21.3, 6.4, 5); let ck = 1; V.tick((now, dt) => { const on = (cut.scale.y < .6 && Math.cos(V3.yaw) < .75) || g.scale.y < .6 ? 0 : 1; ck += cl(on - ck, -dt * 4.5, dt * 4.5); cg.scale.y = Math.max(.02, ck); cg.visible = ck > .06; });
 
@@ -175,19 +170,19 @@ V3.kildaParts.push({ name: 'strip-theatre', box: [-6, -26, 26, 6.2], far: 78, re
   V.crowd([{ x: 7.4, z: 4.05, look: { top: '#8a1a28', legs: '#2a1420', hair: '#d8d0c8', hat: ['cap', '#8a1a28'], mo: 1, sleeve: 1, badge: '#e0b048', dress: 1 } }, { x: 5.4, z: 4, look: { top: '#2a6a7a', legs: '#2a2434', hair: '#2a1a14', style: 'bun', skin: 2, hold: ['icecream', '#ffd0e0'] } }, { x: 4.5, z: 4.15, flip: true, look: { top: '#d8a040', legs: '#3a3a44', hair: '#8a5a2a', beard: 1, belly: 1, short: 1, shoes: '#e8e0d0' } }, { x: 17.4, z: 4, look: { top: '#a83a6a', legs: '#a83a6a', dress: 1, hair: '#e0b860', style: 'long', hold: ['cup'] } }], { solid: true });
   const LINES = ['THE DAMP SOCKS? SOLD OUT, LOVE', 'HAMLET ON ICE? HE HASN\'T DEFROSTED', 'MAGIC BARRY LOST THE RABBIT AGAIN', 'STANDING ROOM ONLY. IN THE CAR PARK', 'TRY THE PUB. THE BAND\'S FREE']; let li = 0;
   V.act({ at: [-3.05, 4.1], r: 1.6, label: 'ASK FOR A TICKET', go() { V.say(LINES[li++ % LINES.length], 3); V.tone(.07, 900, 900, .06, 'square'); } });
-  V.zone('THE GRAND PALAVER', [-6, 3, 26, 6.6]);
+  V.zone('THE GRAND PALAVER', [-6, 3, 26, 7.5]);
   V.lay(V.rect(-13.9, -4, 33.9, 3.55), V3.kilda.mat.foot, F - .008);
   // the lanes either side: a paling fence across each, a light over it, bins nobody's emptied
   for (const [x0, x1, words, c] of [[-13.7, -6.35, 'NO PARKING. EVER', '#ffe14a'], [26.35, 33.6, 'STAGE DOOR ROUND THE BACK', '#8ae8e0']]) { const L = x1 - x0, m = (x0 + x1) / 2, fg = new THREE.Group(), q = new Bag(); fg.position.set(m, F, 2.4); T.add(fg); for (let i = 0, n = Math.round(L / .3); i < n; i++) q.box(V.col(0x6a4a36, .75 + rn() * .5), -L / 2 + (i + .5) * L / n, 0, 0, L / n * .92, 1.95 + rn() * .12, .06); for (const y of [.5, 1.5]) q.box(0x4a3226, 0, y, -.07, L, .12, .08); for (const x of [-L / 2 + .1, 0, L / 2 - .1]) q.box(0x3a2a22, x, 0, -.1, .14, 2.2, .14); q.box(0x2a2430, L / 2 - .5, 2.2, -.1, .05, .9, .05); q.box(0x2a2430, L / 2 - .5, 3.05, .12, .3, .1, .5); q.mesh(RAW, fg); const o = V.board(2.3, .42, V.pic(150, 27, (g, W, H) => { g.fillStyle = '#1c1a22'; g.fillRect(0, 0, W, H); fit(g, words, 5, 8, W - 10, 11, c, { k: 1.4 }); }), 0, 1.15, .05, 1, 0, fg); b.gl.box([4, 2.8, 1.4], m + L / 2 - .5, F + 2.98, 2.55, .22, .06, .3);
     V.hide(fg, x0, 2.2, x1, 2.6, 2.2); solid(x0, 2.2, x1, 2.6); V.fx('kilda', m + L / 2 - .7, F + 2.4, 3.3, 0xffb868, 1.4, 8); }
   for (const [x, c] of [[-12.9, 0x2f5a4a], [-12.2, 0x5a3a2a], [27.2, 0x2f5a4a]]) { b.raw.box(c, x, F, 3.05, .55, .95, .55); b.raw.box(0x1c1a22, x, F + .95, 3.05, .6, .08, .6); solid(x - .28, 2.77, x + .28, 3.33); }
   // stand back and look up when you're facing it. Any other way round it's the usual camera
-  const cam = V.cam([-9, 3.4, 29, 22.5], {}); V.tick(() => { const k = facing(); cam.D = mix(48, 66, k); cam.y = mix(5.4, 11, k); cam.p = mix(.29, .17, k); }, true);
+  const cam = V.cam([-9, 3.4, 29, 22.5], {}); V.tick((now, dt, x, z) => { const k = facing(), far = cl((z - 5) / 4, 0, 1); cam.D = mix(48, mix(66, 102, far), k); cam.y = mix(5.4, mix(11, 14.6, far), k); cam.p = mix(.29, mix(.17, .125, far), k); cam.rg = mix(10, 26, k); }, true);
   b.done(); } });
 
 // ================================================================== THE CLOCK TOWER: it tells the real time
 V3.kildaParts.push({ name: 'strip-clock', box: [-84, -8, -66, 5], far: 72, replaces: ['clock'], build(V) {
-  const { THREE, T, F, GEO, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('clock'), CX = -73, CZ = -1;
+  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), b = V.place('clock'), CX = -73, CZ = -1;
   const g = new THREE.Group(); g.position.set(CX, F, CZ); T.add(g);                             // the tower itself, z 0 in its middle
   const r = new Bag(), p = new Bag(), e = new Bag(), bm = K.brick(), k = K.tiled(bm, 1), S = K.sheet(512), s = S.on(g), so = S.on(T);
   const BR = 0xa85a40, CEM = 0xdccdb0, CEM2 = 0xb8a684, TILE = 0xb4583a;
@@ -208,7 +203,7 @@ V3.kildaParts.push({ name: 'strip-clock', box: [-84, -8, -66, 5], far: 72, repla
   r.box(CEM2, 0, .44, 1.78, .8, .5, .5); r.box(CEM, 0, .92, 1.78, .92, .08, .6);
   s.put(S.pic(46, 58, (c, W, H) => { const q = (k, x, y, w, h) => { c.fillStyle = k; c.fillRect(x, y, w, h); }, A = '#5a3416', B = '#8a5426', C = '#b87a38', D = '#e0a85a'; q(A, 5, 40, 36, 18); q(B, 7, 40, 32, 18); q(C, 8, 41, 13, 15); q(D, 9, 42, 6, 9); q(A, 21, 38, 5, 20); q(D, 17, 40, 5, 5); q(D, 25, 40, 5, 5); q(A, 20, 44, 7, 3); q(B, 17, 33, 12, 7); q(A, 13, 13, 20, 23); q(B, 14, 13, 18, 22); q(C, 14, 13, 10, 20); q(D, 15, 16, 6, 8); q(A, 17, 20, 4, 3); q(A, 26, 20, 4, 3); q(D, 22, 20, 3, 8); q(A, 14, 28, 18, 5); q(B, 12, 30, 5, 4); q(B, 29, 30, 5, 4); q(A, 6, 10, 34, 4); q(C, 7, 9, 32, 2); q(A, 13, 1, 20, 9); q(B, 14, 1, 18, 8); q(C, 15, 2, 8, 6); q(D, 16, 2, 4, 3); q(A, 13, 7, 20, 2); }), .92, 1.16, 0, 1.58, 1.8, 0, .95);
   so.put(S.pic(150, 34, (c, W, H) => { c.fillStyle = '#7a5226'; c.fillRect(0, 0, W, H); c.fillStyle = '#a8763a'; c.fillRect(2, 2, W - 4, H - 4); c.fillStyle = '#4a2e14'; c.fillRect(3, 3, W - 6, H - 6); fit(c, 'TO THE BLOKE WHO', 8, 7, W - 16, 8, '#f0c878'); fit(c, 'DRAINED THE SWAMP', 8, 20, W - 16, 8, '#f0c878'); }), 1.5, .34, CX, F + .26, CZ + 2.22, 0, .8);
-  r.mesh(RAW, g); p.mesh(PAINT, g, false); e.mesh(GLOW, g, false); k.mesh(g); solid(CX - 2.2, CZ - 2.2, CX + 2.2, CZ + 2.2); V.hide(g, CX - 1.7, CZ - 1.7, CX + 1.7, CZ + 1.7, 15);
+  r.mesh(RAW, g); p.mesh(PAINT, g); e.mesh(GLOW, g, false); k.mesh(g); solid(CX - 2.2, CZ - 2.2, CX + 2.2, CZ + 2.2); V.hide(g, CX - 1.7, CZ - 1.7, CX + 1.7, CZ + 1.7, 15);
 
   // ---------- the four faces: one picture, drawn again each minute from the clock on this computer
   const face = document.createElement('canvas'); face.width = face.height = 128; const fc = face.getContext('2d'), ft = new THREE.CanvasTexture(face); ft.encoding = THREE.sRGBEncoding; ft.magFilter = THREE.NearestFilter; ft.minFilter = THREE.LinearFilter; ft.generateMipmaps = false; let shown = -1;
@@ -238,13 +233,13 @@ V3.kildaParts.push({ name: 'strip-clock', box: [-84, -8, -66, 5], far: 72, repla
   for (const [x, z, a, c] of beds) for (let i = 0; i < 8; i++) { const t = i * 2.4, q = Math.sqrt((i + .5) / 8) * .8; V.plant(rose, x + Math.cos(t) * a * q, z + Math.sin(t) * c * q, .72 + rn() * .25); }
   V.bench(b, -78.6, -1.9); V.bench(b, -67.6, -1.9); V.bin(b, -80.6, -2, 0x2a4a44); V.lampPost(b, -76.6, 1.9, { h: 3.7, i: 1.6, d: 12 }); solid(-76.75, 1.75, -76.45, 2.05); V.lampPost(b, -69.4, -7, { h: 3.7, i: 1.5, d: 12 }); solid(-69.55, -7.15, -69.25, -6.85);
   V.fx('kilda', CX, F + 9.6, CZ + 3.4, 0xffd890, 1.1, 10); V.fx('kilda', CX, F + 1.4, CZ + 3.2, 0xffb868, 1.3, 8);
-  const cam = V.cam([-83.4, -9, -64.6, 22.5], {}); V.tick(() => { const q = facing(); cam.D = mix(48, 66, q); cam.y = mix(5.4, 10.8, q); cam.p = mix(.29, .17, q); }, true);
+  const cam = V.cam([-83.4, -9, -64.6, 22.5], {}); V.tick((now, dt, x, z) => { const q = facing(), far = cl((z - 5) / 4, 0, 1); cam.D = mix(48, mix(66, 96, far), q); cam.y = mix(5.4, mix(10.8, 14.6, far), q); cam.p = mix(.29, mix(.17, .125, far), q); cam.rg = mix(10, 22, q); }, true);   // from over the road, the whole tower under the big place name
   b.raw.box(CEM2, CX, F, CZ, 4.36, .21, 4.36); b.raw.box(CEM, CX, F + .2, CZ, 3.86, .23, 3.86); b.raw.box(CEM, CX, F + .42, CZ, 3.1, .5, 3.1); b.raw.box(0x5a3226, CX, F + .9, CZ, 2.7, .05, 2.7);
   S.done(); b.done(); const all = new THREE.Group(); for (const o of [...g.children]) all.add(o); g.add(all); V.tick(() => { all.visible = g.scale.y > .13; }); } });   // sunk out of the way, it leaves a tidy stump, not a stack of pancakes
 
 // ================================================================== THE PALM GARDENS
 V3.kildaParts.push({ name: 'strip-gardens', box: [-118, -14, -66, 5], far: 74, replaces: ['gardens'], build(V) {
-  const { THREE, T, F, GEO, RAW, PAINT, GLOW, M, grain, tex, cv, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('gardens'), low = new Bag()/* no shadow from these */, lb = { raw: low, pt: low, gl: b.gl }, S = K.sheet(512), CEM = 0xe0cfae;
+  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, M, grain, tex, cv, rn, solid, col } = V, K = more(V), b = V.place('gardens'), S = K.sheet(512), CEM = 0xe0cfae;
   // ---------- lawn and paths (the clock garden's too, so they join up)
   const grass = grain(M({ roughness: 1, map: tex(cv(128, 128, (g, w, h) => { g.fillStyle = '#4c6a34'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2800; i++) { const l = rn(); g.fillStyle = `rgb(${50 + l * 48 | 0},${78 + l * 54 | 0},${36 + l * 26 | 0})`; g.fillRect(rn() * w | 0, rn() * h | 0, 1, 2 + rn() * 3 | 0); } for (let i = 0; i < 22; i++) { g.fillStyle = rn() < .7 ? '#e0dcc0' : '#d8b04a'; g.fillRect(rn() * w | 0, rn() * h | 0, 1, 1); } }), 1, 1) }), .3);
   const grav = grain(M({ roughness: 1, map: tex(cv(96, 96, (g, w, h) => { g.fillStyle = '#b8936a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${rn() < .5 ? '110,80,52' : '232,204,160'},${.15 + rn() * .35})`; g.fillRect(rn() * w | 0, rn() * h | 0, 1 + rn() * 2 | 0, 1); } }), 1, 1) }), .22), edge = grain(M({ color: 0x8a7a66, roughness: 1 }), .4);
@@ -262,8 +257,8 @@ V3.kildaParts.push({ name: 'strip-gardens', box: [-118, -14, -66, 5], far: 74, r
     p.bar(0x2a2430, [0, 3.72, 0], [0, 3.35, 0], .025); p.box(0x2a2430, 0, 3.28, 0, .42, .08, .42); e.box([4.4, 2.9, 1.3], 0, 2.88, 0, .28, .4, .28); p.box(0x2a2430, 0, 2.8, 0, .36, .07, .36); for (const x of [-.16, .16]) for (const z of [-.16, .16]) p.box(0x2a2430, x, 2.86, z, .04, .44, .04); w.mesh(ag); p.mesh(PAINT, ag); e.mesh(GLOW, ag, false); }
   for (const q of [-1, 1]) solid(AX + q * 2.17 - .68, AZ - .5, AX + q * 2.17 + .68, AZ + .5); V.hide(ag, AX - 2.8, AZ - .4, AX + 2.8, AZ + .4, 5); V.fx('kilda', AX, F + 2.9, AZ + .3, 0xffb860, 2, 11);
   // hedges along the street, open at the arch and again near the clock tower
-  for (const [x0, x1] of [[-119.5, -107], [-101, -88.4], [-84.8, -82.2]]) { K.hedge(lb, x0, 3.05, x1, 3.05, .75, .8); solid(x0, 2.7, x1, 3.4); }
-  K.hedge(lb, -119.4, -14.5, -65.6, -14.5, .8, .9); K.hedge(lb, -119, -14, -119, 2.6, .9, .9);
+  for (const [x0, x1] of [[-119.5, -107], [-101, -88.4], [-84.8, -82.2]]) { K.hedge(b, x0, 3.05, x1, 3.05, .75, .8); solid(x0, 2.7, x1, 3.4); }
+  K.hedge(b, -119.4, -14.5, -65.6, -14.5, .8, .9); K.hedge(b, -119, -14, -119, 2.6, .9, .9);
 
   // ---------- the rotunda
   const RX = -93, RZ = -7.6, n8 = i => i * PI / 4 + PI / 8, cyl8 = new THREE.CylinderGeometry(1, 1, 1, 8); cyl8.rotateY(PI / 8);
@@ -283,13 +278,13 @@ V3.kildaParts.push({ name: 'strip-gardens', box: [-118, -14, -66, 5], far: 74, r
   V.tick((now, dt) => { playing = Math.max(0, playing - dt); for (const q of notes) q.t += dt; notes = notes.filter(q => q.t < 1.5); }); V.hud(g => { for (const q of notes) { const p = V.at(RX + Math.sin(q.a) * .7, F + 1.9 + q.t * 1.1, RZ - 1.2); if (p.behind) continue; g.globalAlpha = Math.min(1, (1.5 - q.t) * 2); V.text(g, q.a % 2.6 < 1.3 ? '♪' : '♫', p.x + Math.sin(q.t * 4 + q.a) * 5, p.y, { size: 22, c: '#ffe0a0', plain: true }); } });
 
   // ---------- palms: fat old date palms, tall thin ones, and more of both out the back
-  for (const [x, z, h, l] of [[-107.6, -2.6, 4.6, 1], [-99.6, .4, 4.9, 1], [-94.6, .6, 4.2], [-89.6, 1.1, 4.8, 1], [-98.4, -7.4, 4.5, 1], [-112.7, -5.2, 4.9, 1], [-108.8, -11.6, 5.2], [-116.6, -10.4, 4.6], [-87, -5.6, 4.4, 1], [-101.6, -11.8, 4.7]]) b.gl.fine = x < -106, V.palm(b, x, z, h, { fat: true, lit: !!l, fx: l && x < -106, size: .95 }), b.gl.fine = false;
-  for (const [x, z, h, l] of [[-115.2, 1.9, 5.7, 1], [-108.1, 2.1, 5.3, 1], [-117.4, -1.6, 8.8], [-104.4, -9.4, 9.4, 1], [-88.6, -11.4, 9, 1], [-96.4, -12.6, 8.2], [-84, -9.8, 8.6], [-112.6, -13, 9.2], [-83.6, 1.4, 7.6, 1]]) b.gl.fine = x < -106, V.palm(b, x, z, h, { lit: !!l, fx: false }), b.gl.fine = false;
-  for (let i = 0; i < 7; i++) V.palm(lb, -121 + i * 9.1 + rn() * 2, -37 - rn() * 5, 6 + rn() * 6, { lit: false, solid: false, fat: i % 3 === 1 });
+  for (const [x, z, h, l] of [[-107.6, -2.6, 4.6, 1], [-99.6, .4, 4.9, 1], [-94.6, .6, 4.2], [-89.6, 1.1, 4.8, 1], [-98.4, -7.4, 4.5, 1], [-112.7, -5.2, 4.9, 1], [-108.8, -11.6, 5.2], [-116.6, -10.4, 4.6], [-87, -5.6, 4.4, 1], [-101.6, -11.8, 4.7]]) V.palm(b, x, z, h, { fat: true, lit: !!l, fx: l && x < -106, size: .95 });
+  for (const [x, z, h, l] of [[-115.2, 1.9, 5.7, 1], [-108.1, 2.1, 5.3, 1], [-117.4, -1.6, 8.8], [-104.4, -9.4, 9.4, 1], [-88.6, -11.4, 9, 1], [-96.4, -12.6, 8.2], [-84, -9.8, 8.6], [-112.6, -13, 9.2], [-83.6, 1.4, 7.6, 1]]) V.palm(b, x, z, h, { lit: !!l, fx: false });
+  for (let i = 0; i < 7; i++) V.palm(b, -121 + i * 9.1 + rn() * 2, -37 - rn() * 5, 6 + rn() * 6, { lit: false, solid: false, fat: i % 3 === 1 });
   // ---------- flower beds, seats, a drinking fountain
   const soil = grain(M({ color: 0x3a281e, roughness: 1 }), .5), beds = [[-106.6, -.35, .9, .55], [-109.9, -3.3, 1, 2], [-97.4, -1.2, 1.7, .75], [-90.4, -.9, 1.5, .55], [-113, 2, 1.5, .5], [-99, -11.4, 1.7, .8]].filter((q, i) => i !== 1);
   K.lays(beds.map(q => K.oval(...q)), soil, F + .03); const fl = V.leaf(44, 26, (c, W, H) => { for (let i = 0; i < 70; i++) { const l = .6 + rn() * .6; c.fillStyle = `rgb(${66 * l | 0},${104 * l | 0},${52 * l | 0})`; c.fillRect(rn() * W | 0, 10 + rn() * 16 | 0, 2, 4); } for (let i = 0; i < 20; i++) { c.fillStyle = ['#ff7a3a', '#ffd24a', '#f04a7a', '#fff4e0', '#b06ae0'][rn() * 5 | 0]; const x = rn() * 40 | 0, y = 1 + rn() * 14 | 0; c.fillRect(x, y, 4, 3); c.fillRect(x + 1, y - 1, 2, 5); } }); fl.many = true;
-  for (const [x, z, a, c] of beds) { const n = Math.round((a + c) * 4.4); for (let i = 0; i < n; i++) { const t = i / n * 2 * PI; low.put(GEO.ico, col(0xb8a48a, .8 + rn() * .3), x + Math.cos(t) * a, F + .05, z + Math.sin(t) * c, .2, .13, .17, rn() * 3); } solid(x - a * .8, z - c * .7, x + a * .8, z + c * .7); for (let i = 0; i < 9; i++) { const t = i * 2.4, q = Math.sqrt((i + .5) / 9) * .85; V.plant(fl, x + Math.cos(t) * a * q, z + Math.sin(t) * c * q, .55 + rn() * .2); } }
+  for (const [x, z, a, c] of beds) { const n = Math.round((a + c) * 4.4); for (let i = 0; i < n; i++) { const t = i / n * 2 * PI; b.raw.put(GEO.ico, col(0xb8a48a, .8 + rn() * .3), x + Math.cos(t) * a, F + .05, z + Math.sin(t) * c, .2, .13, .17, rn() * 3); } solid(x - a * .8, z - c * .7, x + a * .8, z + c * .7); for (let i = 0; i < 9; i++) { const t = i * 2.4, q = Math.sqrt((i + .5) / 9) * .85; V.plant(fl, x + Math.cos(t) * a * q, z + Math.sin(t) * c * q, .55 + rn() * .2); } }
   for (let i = 0; i < 16; i++) V.plant(V.BUSH, -118 + i * 3.4 + rn(), -13.3 + rn() * .5, 1 + rn() * .6);
   const SX = -110.2, SZ = -4.9; V.bench(b, SX, SZ); V.bench(b, -92.2, 1.9); V.bench(b, -96.6, 1.9); V.bin(b, -100.6, 2, 0x2a4a44);
   V.lampPost(b, -106.7, -8.6, { h: 3.7, i: 1.6, d: 12 }); solid(-106.85, -8.75, -106.55, -8.45); V.lampPost(b, -99.4, -4.9, { h: 3.7, i: 1.6, d: 12 }); solid(-99.55, -5.05, -99.25, -4.75); V.lampPost(b, -84.9, -3.6, { h: 3.7, i: 1.6, d: 12 }); solid(-85.05, -3.75, -84.75, -3.45);
@@ -302,7 +297,7 @@ V3.kildaParts.push({ name: 'strip-gardens', box: [-118, -14, -66, 5], far: 74, r
     hud(g) { g.globalAlpha = cl(1 - (t - 4) / 1.5, 0, 1) * Math.min(1, t); V.text(g, 'NOWHERE TO BE.', 430, 440, { size: 22 }); }, down(q) { d0 = [q.x, to]; }, move(q, e, h) { if (h && d0) to = cl(d0[1] + (q.x - d0[0]) * .004, -.85, .85); }, up() { d0 = null; },
     key(c) { if (c === 'a' || c === 'arrowleft') { held = 1; return true; } if (c === 'd' || c === 'arrowright') { held = -1; return true; } }, keyup(c) { if (['a', 'd', 'arrowleft', 'arrowright'].includes(c)) held = 0; } }); } });
   const cam = V.cam([-119, -15, -83.4, 7.6], {}); V.tick(() => { const q = facing(); cam.D = mix(48, 54, q); cam.y = mix(5.4, 7, q); cam.p = mix(.29, .25, q); }, true);
-  S.done(); b.done(); low.mesh(RAW, T, false); } });
+  S.done(); b.done(); } });
 
 // ================================================================== THE TRAMS
 // One old green one on the street side (east, calls at the shelter, takes you home) and one new low one on the bay side (west).
@@ -334,7 +329,7 @@ const run = clock => { const t = clock(); if (last !== null && Math.abs(t - last
 HEAR.push(d => { if (net.role !== 'client' || !Array.isArray(d.tr) || !Number.isFinite(d.c)) return; heard = performance.now(); d.tr.forEach((a, i) => { const q = LINES[i]; if (!q || !Array.isArray(a) || a.length < 3 || !a.every(Number.isFinite)) return; q.m = { k: a[0], c: d.c, s: cl(a[2], 0, 1), u: d.c - q.at - a[0] * EVERY - a[1] }; }); });
 
 V3.kildaParts.push({ name: 'strip-trams', build(V) {
-  const { THREE, T, F, GEO, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('tramline'), S = K.sheet(); V3.stripTrams = LINES;
+  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), b = V.place('tramline'), S = K.sheet(); V3.stripTrams = LINES;
   setInterval(() => { if (V3.KM.X0 !== undefined) run(V.clock); }, 90);                         // so they keep time even when the host's off in Shepparton
   for (const q of LINES) { V.solidFn(() => { run(V.clock); return q.on ? { x: q.nose - q.dir * HALF, z: q.cz, r: HALF } : null; }); V.solidFn(() => { if (!q.on) return null; const a = q.nose - q.dir * HALF, c = q.nose - q.dir * q.len; return { x0: Math.min(a, c), x1: Math.max(a, c), z0: q.z - HALF, z1: q.z + HALF }; }); }
 

@@ -195,3 +195,6 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Inside the fun park looking west is the heaviest view of all: 727 calls and 688 thousand triangles with everyone's parts on. Bring it down before Life adds people.
 - When the carousel sinks out of the way its roof lies on the ground like a striped mat. The big wheel does something similar with its glowing rings.
 - A guest halfway through the laughing clowns when a run starts probably loses the $5. Not tested.
+- Lamp posts stand right in front of Jared at (10,12), (-100,5.4), in the gardens and along the pier. Make any thin post between him and the camera fade.
+- Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
+- Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
