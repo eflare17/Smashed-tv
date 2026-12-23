@@ -54,6 +54,7 @@ let place='';const OUT=p=>p==='street'||p==='kilda',ROOM=p=>p==='gv'||p==='kbar'
 const LT={hemi,sun,fill,lamp,gym,pts},sunCam=(k)=>{Object.assign(sun.shadow.camera,{left:-k,right:k});sun.shadow.camera.updateProjectionMatrix()};let dip=0;
 function lights(p){if(p===place)return;if(place)dip=1;snap=true;const st=STR3(p);place=p;LOB.visible=p==='lobby';ARN.visible=p==='arena';const sg=api.streetGroup;if(sg)sg.visible=st&&p[0]!=='k';if(api.kildaGroup)api.kildaGroup.visible=p[0]==='k';dust.position.set(0,0,0);
  root.fog.color.set(OUT(p)?0x3a2446:0x0d0a14);root.background.copy(root.fog.color);if(!OUT(p))root.background.set(0x07060b);
+ for(const l of [lamp,gym])l.shadow.autoUpdate=true;                     // (St Kilda has them take turns: see lampTurns in kilda.js)
  if(st){sunCam(38);api.streetEnter(p,LT);return}
  sunCam(27);sun.position.set(13,24,-15);sun.target.position.set(1,0,1);hemi.color.set(0x9fb0e0);hemi.groundColor.set(0x6a4a38);fill.color.set(0xaebcff);
  if(p==='lobby'){hemi.intensity=.62;sun.intensity=.95;sun.color.set(0xffd0a4);fill.intensity=.26;

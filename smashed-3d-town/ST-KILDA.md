@@ -187,6 +187,7 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Beat someone at the eating contest and they're too full to go again for 5 minutes, so nobody can farm Nanna Vera.
 - A building that ducks out of the way leaves its flat roof on the ground on purpose, as in Shepparton: it shows where the walls still are.
 - `tests/kilda-fence.js` tries every step from the street and from inside the fun park: nobody gets in without the gate, every place can be reached, and there's nowhere to get trapped. Run it again after moving anything solid.
+- To keep the picture light: big shapes swap to a simpler copy of themselves past 40 m and again past 66 m (`simple` and `farTick` in `kilda.js`; put `noFar` in a material's userData to keep a shape out of it), the two nearest lamps take turns doing their shadows, and `tests/kilda-sweep.js` measures the weight from all over.
 
 ## Still to fix (lead's list for joining up)
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
