@@ -198,3 +198,5 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
 - When the parked tram on Cake Street sinks out of the way it leaves a flat pale slab. Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
+- The pub: while you're being carried the metres sign covers part of the band's name; when the building sinks there's a flat dark floor where it stood; the merch table near the door stops you dead.
+- Nobody has heard any of the sound: band, organ, laughs, waves, bell, gulls. Loudness is only measured.
