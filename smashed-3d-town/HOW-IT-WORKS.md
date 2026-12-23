@@ -69,3 +69,6 @@ Once: `cd tests`, `npm install`, `npx playwright install chromium`. Pictures lan
 | `node flash-parts.js red blue gold` | whole trips through the flash counter in 8-second pieces, 2 at a time. Use this one: `flash.js` on a whole trip can run out of time |
 | `node kilda-flash.js` | the flashing check around St Kilda, and from inside each thing you can do there (`ONE=trams` or `ONE=doing` for some of it) |
 | `python sheet.py out/all.jpg a b c d` | puts pictures on one sheet |
+
+## One file to send someone
+`python3 pack.py out.html` writes the whole game into one page. It fetches nothing, so it runs from a double-click, in an app's preview, or in a locked-down frame. If a script in `game/` starts fetching something new, pack it there too, or High Street won't load and there'll be no front door. Two players won't connect inside a locked-down frame.
