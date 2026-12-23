@@ -71,7 +71,8 @@ setInterval(() => { const m = V3.busy, w = world1(); if (m && (!w || w.started |
 
 // ---------- money and noise
 const coins = () => { const p = localMe(); return p ? p.coins || 0 : 0; };
-const pay = d => { const p = localMe(); d = Math.round(d); if (!d || !p) return; p.coins = Math.max(0, (p.coins || 0) + d); if (net.role === 'client' && net.conn && net.conn.open) net.conn.send({ t: 'pool', d }); if (d > 0 && SND.ctx && SND.on && typeof SFX !== 'undefined' && SFX.cash) SFX.cash(); };
+// your coins go back to nothing when a run starts, and nothing won beforehand carries in. So a game that's cut short by a run doesn't pay
+const pay = d => { const p = localMe(), w = world1(); d = Math.round(d); if (!d || !p || !w || w.started) return; p.coins = Math.max(0, (p.coins || 0) + d); if (net.role === 'client' && net.conn && net.conn.open) net.conn.send({ t: 'pool', d }); if (d > 0 && SND.ctx && SND.on && typeof SFX !== 'undefined' && SFX.cash) SFX.cash(); };
 const tone = (...a) => { if (SND.ctx && SND.on) sTone(...a); }, noise = (...a) => { if (SND.ctx && SND.on) sNoise(...a); };
 const bell = () => { for (const [t, f] of [[0, 1180], [170, 1180], [520, 1180]]) setTimeout(() => { tone(.5, f, f * .995, .12, 'sine'); tone(.28, f * 2.76, f * 2.75, .05, 'sine'); }, t); noise(1.1, 240, 1, .1, 'lowpass', 90); };
 let MSG = { s: '', t: 0 }; const say = (s, t = 2.4) => { MSG = { s, t }; };

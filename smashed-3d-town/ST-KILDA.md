@@ -190,11 +190,11 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - To keep the picture light: big shapes swap to a simpler copy of themselves past 40 m and again past 66 m (`simple` and `farTick` in `kilda.js`; put `noFar` in a material's userData to keep a shape out of it), the two nearest lamps take turns doing their shadows, and `tests/kilda-sweep.js` measures the weight from all over.
 - Nothing flashes more than 3 times a second, and now it's really measured. A tram's windows blur into one streak above 5 m a second (`streak` in `kilda-strip.js`). In the trips your eyes lag by 5 to 11 hundredths of a second (`V3.tripLag` in `trip2.js`), which is what stops the patterns flashing as they rush past.
 - Life painted two crossings on the road, at x 55 and x -61.3, for the people waiting to cross.
+- If a run starts while you're halfway through a paid game, nobody's paid. His game wipes everyone's coins at the start of a run anyway, so nothing's lost, and the host can't carry winnings in.
 
 ## Still to fix (lead's list for joining up)
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
 - Coaster: for the first second or two of the outside shot your car's still behind the station posts. The outside shot hasn't been looked at on an upright phone.
-- A guest halfway through the laughing clowns when a run starts probably loses the $5. Not tested.
 - Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
 - Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
