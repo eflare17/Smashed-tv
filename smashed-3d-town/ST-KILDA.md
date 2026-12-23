@@ -137,7 +137,7 @@ Files load in this order: town4, kilda, park, rides, shore, pier, strip, pub, ca
 - `V.height([x0, z0, x1, z1], y)`: ground height there. `y` is metres, or a function of (x, z) for a ramp or steps (hand back null for "not here"). People step up and drop down smoothly.
 
 **What you see.**
-- `V.zone('NAME', box)`: the big name when you walk in. `V.cam(box, { D, p, pb, y, rg, clamp })`: the camera in that box. `D` distance (48), `p` how steeply it looks down (.29), `pb` the same when turned right round (.15), `y` the height it looks at (5.4), `rg` how deep the sharp part is (10). `clamp` [x0, z0, x1, z1] keeps the middle of the view inside a box.
+- `V.zone('NAME', box)`: the big name when you walk in. (Outside, only `clamp` still counts: see Decisions.) `V.cam(box, { D, p, pb, y, rg, clamp })`: the camera in that box. `D` distance (48), `p` how steeply it looks down (.29), `pb` the same when turned right round (.15), `y` the height it looks at (5.4), `rg` how deep the sharp part is (10). `clamp` [x0, z0, x1, z1] keeps the middle of the view inside a box.
 - `V.fx('kilda', x, y, z, colour, strength, distance)`: a light (y here is a real y: use `V.F + h`). The nearest 8 are lit. `V.lampPost(b, x, z, { h })` also casts shadows. Never make a new three.js light.
 - `V.hide(object, x0, z0, x1, z1, h)`: sinks it when it's between you and the camera. Anything taller than about 2 m that you can walk behind needs this, and the camera goes all the way round.
 - `V.palm(b, x, z, height, { fat, lit, y, solid })`: all the palms are one draw. `V.crowd(list, { solid, glow, max, cell, draw })`: people, all in one draw. Each is `{ x, z, y, f, flip, h, hide, look }`; `f` is 0 standing, 1 and 2 walking, 3 sitting, 4 arms up; `look` is any of `skin` 0 to 3, `top`, `legs`, `hair`, `shoes`, `style` (short, long, bun, mullet, afro, mohawk, bald), `hat` ['cap' | 'beanie' | 'wide' | 'chef' | 'boater', colour], `beard`, `mo`, `shades`, `apron`, `vest`, `stripe`, `badge`, `dress`, `short`, `sleeve`, `belly`, `slim`, `wide`, `hold` ['cup' | 'icecream' | 'chips' | 'beer' | 'balloon', colour]. Change x, z, f and so on whenever you like. With your own `draw(g, x, y, look, frame, w, h)` and `cell` [w, h] it draws birds, penguins or anything else.
@@ -204,6 +204,8 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - On a phone what E does is written twice as big upright and a third bigger sideways, over your head and on the round button (`V3.hs` in `src/patch.py`). That's in Shepparton too.
 - A place can say its name only when you're looking at it: `V.zone(name, box, face)`, with `face` the way you'd be looking.
 - The host closing the game takes player 2 off whatever they're on within about a second, and the menu's back. If the host's computer crashes instead, it took longer than a minute to notice when tried. That's the connection itself, same as in the first game.
+
+- The camera outside is one distance (22 m) and one angle everywhere, because Tyson said it zoomed in and out all the time. The screen holds still while he's within 2.5 m of the middle (1.2 m towards or away; `SLACK` in `kilda.js`), then slides. Only Z zooms. Z pulled right back fits a whole building on the Esplanade. `V.cam`'s D, p, pb, y and rg no longer do anything outside, only `clamp`; rides, games and rooms keep their own cameras. `tests/kilda-cam.js` checks it.
 
 ## Still to fix (lead's list for joining up)
 - On an upright phone facing the bay, the bottom quarter of the picture is plain dark ground.

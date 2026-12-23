@@ -486,7 +486,7 @@ V3.kildaParts.push({ name: 'cakes', box: [80, -60, 117, 5], view: [84, -80, 120,
     const cp = V3.camPos; if (cp) { const U = V.U, cx = (cp.x - V.X0) / U, cz = (cp.z - V.Z0) / U, dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1, far = on && on.cam; for (const q of TR) { const a = ((q.x - cx) * dx + (q.z - cz) * dz) / l, b = Math.abs((q.x - cx) * dz - (q.z - cz) * dx) / l, side = Math.abs(Math.sin(V3.yaw)) > .5 ? 2.1 : 1, k = !far && a > -3 && a < l - 1.4 && (b < (2.6 + a * .1) * side || (side > 2 && Math.abs(q.z - cz) < 6.5)) ? 0 : 1; q.c += Math.sign(k - q.c) * Math.min(Math.abs(k - q.c), dt * 3.5); q.h = q.h0 * q.c; q.hide = q.c < .03; } TR.forEach((q, i) => treeLights(i, q.c > .55 ? 1 : 0)); } });
 
   // ---------- the camera, and where you can go
-  V.cam([89, -61, 107, 3.2], { D: 43, p: .32, pb: .15, y: 4.7, rg: 9, clamp: [94.6, -46, 101.4, 3] });
+  V.cam([89, -61, 107, 3.2], { D: 43, p: .32, pb: .15, y: 4.7, rg: 9 });
   finishStreet(); function finishStreet() { b0.done(); S2.mesh(SM, T, false); L2.mesh(LM, T, false); }
 } });
 }
