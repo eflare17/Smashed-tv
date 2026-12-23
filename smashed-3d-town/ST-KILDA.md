@@ -198,6 +198,12 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Behind the gardens and the clock there's a back street of flats, terraces, a hotel and a milk bar. You can't walk to it. It's there so the world doesn't stop at a black edge.
 - When a palm's top folds out of your way, its trunk goes down to a stump with it.
 - The game draws 260 units deep. On an upright phone zoomed right out the camera sits further back than that, so in St Kilda it stretches to fit (`reach` in `kilda.js`), and goes back when you leave.
+- Doors put you down further than their own reach from where they open, so pressing E twice never takes you straight back through (the fun park's used to charge $20 again).
+- Another go at the chips or the clowns is Y, not Space. Space is what you've been hammering all game.
+- K and L turn the camera, everywhere in the game, and X still straightens it. Getting off the tram tells you the bay's behind you, and there's a signpost by the stop.
+- On a phone what E does is written twice as big upright and a third bigger sideways, over your head and on the round button (`V3.hs` in `src/patch.py`). That's in Shepparton too.
+- A place can say its name only when you're looking at it: `V.zone(name, box, face)`, with `face` the way you'd be looking.
+- The host closing the game takes player 2 off whatever they're on within about a second, and the menu's back. If the host's computer crashes instead, it took longer than a minute to notice when tried. That's the connection itself, same as in the first game.
 
 ## Still to fix (lead's list for joining up)
 - On an upright phone facing the bay, the bottom quarter of the picture is plain dark ground.
