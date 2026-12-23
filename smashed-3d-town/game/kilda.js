@@ -10,7 +10,7 @@ V3.KM = { SX: KX, SY: KY, mx, mz, px, py };
 const K0 = V3.kilda = { ready: false, seats: {}, pb: .09 };                                 // pb: how steeply the camera looks down when it's turned right round to the bay
 V3.kildaParts = [];
 V3.seats = {};
-const isK = o => !!o && o.x > 30000, world1 = () => net.role === 'client' ? net.view : world, clock = () => { const w = world1(); return w ? w.t || 0 : 0; };
+const isK = o => !!o && o.x > 30000, world1 = () => { try { return net.role === 'client' ? net.view : world; } catch (_) { return null; } /* the game's own script hasn't started yet */ }, clock = () => { const w = world1(); return w ? w.t || 0 : 0; };
 
 // ---------- where you can walk: boxes and paths. If you're not on one, you're put back on the nearest
 const AREAS = [], PATHS = [], SOLIDS = [], ROOMS = [], HEIGHTS = [], ZONES = [], CAMS = [], ACTS = [], DOORS = [];
@@ -67,7 +67,9 @@ addEventListener('pointermove', e => { if (!onGame(e)) return; const m = V3.busy
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (grab !== e.pointerId) return; grab = null; const m = V3.busy; if (m && m.up) m.up(V3.toHud(e), e); }, true);
 addEventListener('keydown', e => { const m = V3.busy; if (!m || (e.target.closest && e.target.closest('input, select, textarea'))) return; const k = e.key.toLowerCase(); if (k === 'tab' || k === 'f5' || k === 'f12' || (k === 'x' && !m.cam) || e.ctrlKey || e.metaKey) return; eat(e); if (e.repeat) return; if (m.key && m.key(k, e)) return; if (k === 'e' || k === 'escape') leave(); }, true);
 addEventListener('keyup', e => { const m = V3.busy; if (m && m.keyup) m.keyup(e.key.toLowerCase(), e); }, true);
-setInterval(() => { const m = V3.busy, w = world1(); if (m && (!w || w.started || !isK(localMe()))) stop(); }, 200);       // a run's started, or you've gone: off you get
+setInterval(() => { const m = V3.busy, w = world1(); if (m && (!w || w.started || !isK(localMe()))) stop(); tidySeats(); }, 200);       // a run's started, or you've gone: off you get
+// nobody keeps a seat they're not in. Someone who drops out mid-ride never says they got off, and a leftover seat stops every door working for them. This runs wherever you are, not only in St Kilda
+const tidySeats = () => { const w = world1(), S = V3.seats, now = performance.now(); if (!w || w.started) { for (const id in S) delete S[id]; return; } const me = net.role === 'client' ? 1 : 0; for (const id in S) { const s = S[id]; if (+id === me ? !V3.busy : net.role === 'local' || !net.conn || !net.conn.open || !(now - s.at < 1500)) delete S[id]; } };
 
 // ---------- money and noise
 const coins = () => { const p = localMe(); return p ? p.coins || 0 : 0; };
@@ -130,7 +132,7 @@ V3.buildKilda = K => {
       height: (box, y) => { const h = { box, y }; HEIGHTS.push(h); return h; }, heightAt: K0.heightAt,
       zone: (n, box) => ZONES.push({ n, box }), cam: (box, o) => { const c = { box, ...o }; CAMS.push(c); return c; },
       act: a => { ACTS.push(a); return a; }, door: d => { DOORS.push(d); return d; },
-      start, stop, seat: setSeat, moveMe, busy: () => V3.busy,
+      start, stop, seat: setSeat, moveMe, busy: () => V3.busy, up: () => innerWidth < innerHeight, touch: () => touchSeen,
       tick: (f, always) => { TICKS.push({ f, on: always ? () => true : on }); }, hud: (f, always) => { HUDS.push({ f, on: always ? () => true : on }); },
       at: (x, y, z) => { const v = new THREE.Vector3(X0 + x * U, (y + .4) * U, Z0 + z * U), p = V3.projW(v.x, v.y, v.z); p.behind = !!cam0 && v.project(cam0).z > 1; return p; },
       text: (g, s, x, y, o = {}) => { g.font = (o.font || '900 ') + (o.size || 20) + 'px ' + (o.plain ? 'ui-sans-serif, system-ui, sans-serif' : 'Impact, "Arial Narrow", ui-sans-serif, sans-serif'); g.textAlign = o.align || 'center'; g.lineJoin = 'round'; g.lineWidth = o.line || Math.max(3, (o.size || 20) / 5); g.strokeStyle = o.stroke || 'rgba(10,6,14,.82)'; g.strokeText(s, x, y); g.fillStyle = o.c || '#ffe0a0'; g.fillText(s, x, y); },
@@ -223,8 +225,8 @@ V3.buildKilda = K => {
 
   // ---------- on the HUD: where you are, what's just happened, and a ride's buttons
   V3.kildaHud = g => { g.save(); for (const h of HUDS) if (h.on()) { g.save(); h.f(g); g.restore(); } const T = (s, y, z, c, a) => { g.globalAlpha = a; g.font = `900 ${z}px Impact, "Arial Narrow", ui-sans-serif, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = z / 4.4; g.strokeStyle = 'rgba(10,6,14,.82)'; g.strokeText(s, 430, y); g.fillStyle = c; g.fillText(s, 430, y); g.globalAlpha = 1; };
-    if (sign.t > 0 && !V3.busy) { const up = innerWidth < innerHeight; T(sign.n, up ? 84 : 96, up ? 19 : 26, '#ffe0a0', Math.min(1, sign.t, (3 - sign.t) * 3)); } const m = V3.busy; if (m) { if (m.hud) { g.save(); m.hud(g); g.restore(); } m.btn = (m.buttons && m.buttons()) || []; if (m.exit !== false) m.btn.push({ x: 742, y: 140, w: 104, h: 34, t: m.exit || (touchSeen ? 'GET OFF' : 'E: GET OFF'), f: leave });
-      for (const b of m.btn) { g.fillStyle = b.bg || 'rgba(27,20,32,.88)'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = b.edge || '#8a6a4a'; g.lineWidth = 2; g.strokeRect(b.x, b.y, b.w, b.h); g.fillStyle = b.c || '#f4ead8'; g.font = `bold ${b.size || 13}px ui-sans-serif, system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(b.t, b.x + b.w / 2, b.y + b.h / 2 + 5); } }
+    if (sign.t > 0 && !V3.busy) { const up = innerWidth < innerHeight; T(sign.n, up ? 84 : 96, up ? 19 : 26, '#ffe0a0', Math.min(1, sign.t, (3 - sign.t) * 3)); } const m = V3.busy; if (m) { if (m.hud) { g.save(); m.hud(g); g.restore(); } m.btn = (m.buttons && m.buttons()) || []; if (m.exit !== false) m.btn.push({ ...(touchSeen ? innerWidth < innerHeight ? { x: 636, y: 132, w: 210, h: 72, size: 28 } : { x: 716, y: 136, w: 130, h: 48, size: 17 } : { x: 742, y: 140, w: 104, h: 34 }), t: m.exit || (touchSeen ? 'GET OFF' : 'E: GET OFF'), f: leave });   // big enough for a thumb
+      for (const b of m.btn) { g.fillStyle = b.bg || 'rgba(27,20,32,.88)'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = b.edge || '#8a6a4a'; g.lineWidth = 2; g.strokeRect(b.x, b.y, b.w, b.h); g.fillStyle = b.c || '#f4ead8'; g.font = `bold ${b.size || 13}px ui-sans-serif, system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(b.t, b.x + b.w / 2, b.y + b.h / 2 + (b.size || 13) * .37); } }
     if (MSG.t > 0) T(MSG.s, 200, 28, '#ffd25e', Math.min(1, MSG.t * 2)); g.restore(); };
 };
 

@@ -13759,6 +13759,7 @@ function renderBase3D(w, hudRight) {
     if (!p.alive) continue;
     const dzp = p.dive === DIVE.SWIM ? 0 : (p.dz || 0);
     if ((V3.pool.t || V3.fp || (V3.busy && V3.busy.hideMe)) && p === localPlayer()) continue;   // leaning over the table, or looking out of his eyes
+    if (V3.busy && V3.busy.hideMate && !p.npc && p !== localPlayer()) continue;   // the other one's on the same seat in St Kilda
     if (p.npc) {                                       // no ring, tips or bars over her
       V3.ent(p.x, foot(p), 140, 128, dzp, p.dive ? 16 : 0);
       if (p.prot && p.hp <= 0) drawThrownGoth(Object.assign({}, p, { thrown: 'floor', dz: 0 }));
