@@ -181,6 +181,7 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - `ONLY=` is now set before the page loads. Before that it often built every part anyway, so one part's fault showed up in everyone's pictures.
 - Weight is handled in the toolkit (`slim` in kilda.js), not place by place. Before it, 11 of 17 views were over the limit (the park gate was 1.25 million triangles). After it, all 19 views measured were inside, the park gate the heaviest at 604 calls and 594 thousand.
 - The real photos couldn't be opened from this machine: its network settings block Wikipedia, Wikimedia and the other photo sites tried. Places were built from written descriptions, map data and search summaries. Comparing with real photos is still to do.
+- Tyson saw the first laughing face (a ginger showman in a straw hat) and wanted it more like the one he made in his voxel game. Being redone from that: cream moon face, sunburst, red, yellow and blue towers with silver domes. The sign still says MOONY PARK.
 
 ## Still to fix (lead's list for joining up)
 - A date palm trunk hides Jared at (-90, 18) looking at the bay, and a promenade palm trunk at (20, 38).
@@ -191,3 +192,6 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - On an upright phone the fun park's front view cuts off the outside of both towers.
 - The first few seconds of the coaster ride go through posts close to the camera.
 - Fun park walls: only the gate has been tried for getting in without paying. Try the whole length, inside and out.
+- Inside the fun park looking west is the heaviest view of all: 727 calls and 688 thousand triangles with everyone's parts on. Bring it down before Life adds people.
+- When the carousel sinks out of the way its roof lies on the ground like a striped mat. The big wheel does something similar with its glowing rings.
+- A guest halfway through the laughing clowns when a run starts probably loses the $5. Not tested.
