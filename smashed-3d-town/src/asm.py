@@ -3,7 +3,7 @@ setup='''
 function setup(lounge){
 const sH=THREE.Color.prototype.setHex;THREE.Color.prototype.setHex=function(h){sH.call(this,h);return this.convertSRGBToLinear()};
 V=(x,y,z)=>new THREE.Vector3(x,y,z);
-CUT.p.value=new THREE.Vector4(0,0,1,0);CUT.d.value=new THREE.Vector3(0,1,1.4);THREE.Material.prototype.onBeforeCompile=function(s){api.addCut(s,this)};THREE.Material.prototype.customProgramCacheKey=function(){return(this.userData.noCut?'n':'c')+(this.userData.lob?'t':'')+this.onBeforeCompile.toString()};
+CUT.p.value=new THREE.Vector4(0,0,1,0);CUT.d.value=new THREE.Vector3(0,1,1.4);PEEK.value=new THREE.Vector4();PEEK.cam.value=new THREE.Vector3();THREE.Material.prototype.onBeforeCompile=function(s){api.addCut(s,this)};THREE.Material.prototype.customProgramCacheKey=function(){return(this.userData.noCut?'n':'c')+(this.userData.peek?'p':'')+(this.userData.lob?'t':'')+this.onBeforeCompile.toString()};
 R=new THREE.WebGLRenderer({canvas:document.getElementById('v3'),powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 LOB=new THREE.Group();ARN=new THREE.Group();DYN=new THREE.Group();cam=new THREE.PerspectiveCamera(28,1,4,260);
 '''

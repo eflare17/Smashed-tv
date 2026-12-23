@@ -19,7 +19,12 @@ let V, R, sceneRoot, LOB, ARN, DYN, cam, HUD, NUL, failed = false;
 let K = 1, OX = 0, OY = 0, DPR = 1, W, H;                      // the HUD's 860x520 box on the screen
 // p: where you stand (x, z), the height things are cut at, how much; d: the way to the camera (x, z), how far in front of you it starts
 const CUT = { p: { value: null }, d: { value: null } };
-api.addCut = (s, m) => { if (m.userData.lob && api.tripHook) api.tripHook(s, m); if (m.userData.noCut || m.isShaderMaterial || m.isMeshDepthMaterial || !s.fragmentShader.includes('#include <clipping_planes_fragment>')) return; s.uniforms.cutP = CUT.p; s.uniforms.cutD = CUT.d;
+// St Kilda: whatever's between the camera and you goes see-through, just around you, and so does anything looming right in front of the camera. xyz: the middle of you, w: how much
+const PEEK = api.peek = { value: null, cam: { value: null } };          // cam: three.js only tells some materials where the camera is
+const addPeek = s => { if (!s.fragmentShader.includes('#include <clipping_planes_fragment>')) return; s.uniforms.peekP = PEEK; s.uniforms.peekC = PEEK.cam;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPK;').replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvPK=(modelMatrix*q).xyz;}');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPK;uniform vec4 peekP;uniform vec3 peekC;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(peekP.w>0.){vec3 a=peekP.xyz-peekC,b=vPK-peekC;float L=length(a),t=dot(b,a)/L,k=0.;if(t>.1&&t<L-1.7){vec3 o=b*(L/t)-a;k=peekP.w*smoothstep(1.,.72,length(vec2(length(o.xz)/1.9,o.y/2.5)));}if(vPK.y>peekP.y-1.5)k=max(k,smoothstep(.42*L,.28*L,length(b)));if(k>0.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<k)discard;}'); };
+api.addCut = (s, m) => { if (m.userData.peek && !m.isShaderMaterial) addPeek(s); if (m.userData.lob && api.tripHook) api.tripHook(s, m); if (m.userData.noCut || m.isShaderMaterial || m.isMeshDepthMaterial || !s.fragmentShader.includes('#include <clipping_planes_fragment>')) return; s.uniforms.cutP = CUT.p; s.uniforms.cutD = CUT.d;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCW;').replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvCW=(modelMatrix*q).xyz;}');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCW;uniform vec4 cutP;uniform vec3 cutD;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(cutP.w>0.&&vCW.y>cutP.z&&dot(vCW.xz-cutP.xy,cutD.xy)>cutD.z&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<cutP.w)discard;'); };
 const FOOT = 12.6;                                              // a character's feet below its x,y
@@ -27,7 +32,7 @@ const FOOT = 12.6;                                              // a character's
 function setup(lounge){
 const sH=THREE.Color.prototype.setHex;THREE.Color.prototype.setHex=function(h){sH.call(this,h);return this.convertSRGBToLinear()};
 V=(x,y,z)=>new THREE.Vector3(x,y,z);
-CUT.p.value=new THREE.Vector4(0,0,1,0);CUT.d.value=new THREE.Vector3(0,1,1.4);THREE.Material.prototype.onBeforeCompile=function(s){api.addCut(s,this)};THREE.Material.prototype.customProgramCacheKey=function(){return(this.userData.noCut?'n':'c')+(this.userData.lob?'t':'')+this.onBeforeCompile.toString()};
+CUT.p.value=new THREE.Vector4(0,0,1,0);CUT.d.value=new THREE.Vector3(0,1,1.4);PEEK.value=new THREE.Vector4();PEEK.cam.value=new THREE.Vector3();THREE.Material.prototype.onBeforeCompile=function(s){api.addCut(s,this)};THREE.Material.prototype.customProgramCacheKey=function(){return(this.userData.noCut?'n':'c')+(this.userData.peek?'p':'')+(this.userData.lob?'t':'')+this.onBeforeCompile.toString()};
 R=new THREE.WebGLRenderer({canvas:document.getElementById('v3'),powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 LOB=new THREE.Group();ARN=new THREE.Group();DYN=new THREE.Group();cam=new THREE.PerspectiveCamera(28,1,4,260);
 const root=new THREE.Scene();sceneRoot=root;const sc=LOB;root.add(LOB,ARN,DYN);root.background=new THREE.Color(0x07060b);root.fog=new THREE.Fog(0x0d0a14,48,110);

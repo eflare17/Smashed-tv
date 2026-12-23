@@ -182,21 +182,19 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Weight is handled in the toolkit (`slim` in kilda.js), not place by place. Before it, 11 of 17 views were over the limit (the park gate was 1.25 million triangles). After it, all 19 views measured were inside, the park gate the heaviest at 604 calls and 594 thousand.
 - The real photos couldn't be opened from this machine: its network settings block Wikipedia, Wikimedia and the other photo sites tried. Places were built from written descriptions, map data and search summaries. Comparing with real photos is still to do.
 - Tyson saw the first laughing face (a ginger showman in a straw hat) and wanted it more like the one he made in his voxel game. Being redone from that: cream moon face, sunburst, red, yellow and blue towers with silver domes. The sign still says MOONY PARK.
+- Anything between the camera and Jared goes see-through just around him, and anything looming right at the camera fades out (`addPeek` in `src/head.js`). It works by itself on every normal material; put `noPeek: true` in a material's `userData` to leave it out.
+- Beat someone at the eating contest and they're too full to go again for 5 minutes, so nobody can farm Nanna Vera.
 
 ## Still to fix (lead's list for joining up)
-- A date palm trunk hides Jared at (-90, 18) looking at the bay, and a promenade palm trunk at (20, 38).
 - The dark blocks standing in for the town behind look like holes in the skyline near the clock tower.
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
 - The baths' own footpath should say THE SALTY DOME.
-- The pub terrace's festoon lights hang right in front of Jared at (-42, 18) looking at the bay.
 - On an upright phone the fun park's front view cuts off the outside of both towers.
 - The first few seconds of the coaster ride go through posts close to the camera.
 - Fun park walls: only the gate has been tried for getting in without paying. Try the whole length, inside and out.
 - Inside the fun park looking west is the heaviest view of all: 727 calls and 688 thousand triangles with everyone's parts on. Bring it down before Life adds people.
 - When the carousel sinks out of the way its roof lies on the ground like a striped mat. The big wheel does something similar with its glowing rings.
 - A guest halfway through the laughing clowns when a run starts probably loses the $5. Not tested.
-- Lamp posts stand right in front of Jared at (10,12), (-100,5.4), in the gardens and along the pier. Make any thin post between him and the camera fade.
 - Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
-- A very sharp player beats Nanna Vera 94 times in 100 at $1000 a go. Once you've beaten someone they should be too full for a while.
 - When the parked tram on Cake Street sinks out of the way it leaves a flat pale slab. Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
