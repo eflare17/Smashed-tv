@@ -188,3 +188,6 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - From mid-beach looking west, the baths are a flat purple shape in the haze.
 - The baths' own footpath should say THE SALTY DOME.
 - The pub terrace's festoon lights hang right in front of Jared at (-42, 18) looking at the bay.
+- On an upright phone the fun park's front view cuts off the outside of both towers.
+- The first few seconds of the coaster ride go through posts close to the camera.
+- Fun park walls: only the gate has been tried for getting in without paying. Try the whole length, inside and out.
