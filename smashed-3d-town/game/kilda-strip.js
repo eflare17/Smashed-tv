@@ -36,7 +36,7 @@ const more = V => { const { THREE, M, grain, tex, cv, col, rn } = V;
   // a wall with an archway in it: W by H, the arch a wide, straight up to hs
   const archway = (W, H, a, hs, d) => { const s = new THREE.Shape(); s.moveTo(-W / 2, 0); s.lineTo(-W / 2, H); s.lineTo(W / 2, H); s.lineTo(W / 2, 0); s.lineTo(a / 2, 0); s.lineTo(a / 2, hs); s.absarc(0, hs, a / 2, 0, PI, false); s.lineTo(-a / 2, 0); const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -d / 2); return g; };
   // the moulding round an arched window
-  const trim = (w, h, t, d) => { const f = (P, w, h) => { P.moveTo(-w / 2, 0); P.lineTo(-w / 2, h - w / 2); P.absarc(0, h - w / 2, w / 2, PI, 0, true); P.lineTo(w / 2, 0); P.lineTo(-w / 2, 0); return P; }, s = f(new THREE.Shape(), w + t * 2, h + t); s.holes.push(f(new THREE.Path(), w, h)); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 9 }); };
+  const trim = (w, h, t, d) => { const f = (P, w, h) => { P.moveTo(-w / 2, 0); P.lineTo(-w / 2, h - w / 2); P.absarc(0, h - w / 2, w / 2, PI, 0, true); P.lineTo(w / 2, 0); P.lineTo(-w / 2, 0); return P; }, s = f(new THREE.Shape(), w + t * 2, h + t); s.holes.push(f(new THREE.Path(), w, h)); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 6 }); };
   // brighter at the bottom, for a Bag's own shapes
   const up = (c, a, b) => { const q = col(c); return (x, y) => { const k = mix(a, b, y + .5); return [q[0] * k, q[1] * k, q[2] * k]; }; };
   // a path through some points, as an outline to lay on the ground; and several laid as one mesh
@@ -44,8 +44,13 @@ const more = V => { const { THREE, M, grain, tex, cv, col, rn } = V;
   const oval = (x, z, a, b, n = 26) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 2 * PI) * a, z + Math.sin(i / n * 2 * PI) * b]);
   const lays = (list, mat, y, uv = .25) => { const g = new THREE.ShapeGeometry(list.map(p => new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z))))), P = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < P.count; i++) u.setXY(i, P.getX(i) * uv, P.getY(i) * uv); g.rotateX(-PI / 2); const o = new THREE.Mesh(g, mat); o.position.y = y; o.receiveShadow = true; V.T.add(o); return o; };
   // a clipped hedge, a bit rough
-  const hedge = (b, x0, z0, x1, z1, h, w = .7, c = 0x3c5a2c) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / .8)), a = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const t = (i + .5) / n, k = .8 + rn() * .4, x = mix(x0, x1, t), z = mix(z0, z1, t); b.raw.put(V.GEO.box, V.col(c, k), x, V.F + h / 2 - .02, z, L / n + .04, h * (.94 + rn() * .12), w * (.92 + rn() * .16), a); for (let j = 0; j < 2; j++) b.raw.put(V.GEO.ico, V.col(c, k * (1 + rn() * .35)), x + (rn() - .5) * .7, V.F + h * (.72 + rn() * .3), z + (rn() - .5) * w * .8, .22, .18, .22, rn() * 3); } };
-  return { quads, sheet, tiled, stucco, brick, archway, trim, up, ribbon, oval, lays, hedge }; };
+  const hedge = (b, x0, z0, x1, z1, h, w = .7, c = 0x3c5a2c) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.5)), a = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const t = (i + .5) / n, k = .8 + rn() * .4, x = mix(x0, x1, t), z = mix(z0, z1, t); b.raw.put(V.GEO.box, V.col(c, k), x, V.F + h / 2 - .02, z, L / n + .04, h * (.94 + rn() * .12), w * (.92 + rn() * .16), a); for (let j = 0; j < 2; j++) b.raw.put(V.GEO.ico, V.col(c, k * (1 + rn() * .35)), x + (rn() - .5) * 1.4 * Math.cos(a), V.F + h * (.72 + rn() * .3), z + (rn() - .5) * (Math.abs(Math.sin(a)) > .5 ? 1.4 : w * .8), .26, .2, .24, rn() * 3); } };
+  // the same bags, but thin and small things get fewer sides: nobody can count them, and it halves the weight
+  const { GEO } = V, cy = (n, o) => new THREE.CylinderGeometry(1, 1, 1, n, 1, !!o), sp = (a, b) => new THREE.SphereGeometry(1, a, b), G5 = cy(5), G7 = cy(7), G3 = cy(3, true), G6 = cy(6, true), B1 = sp(6, 4), B2 = sp(8, 6), B3 = sp(10, 8), OC = new THREE.OctahedronGeometry(1, 0), CO = new THREE.CylinderGeometry(0, 1, 1, 5, 1, true);
+  const slim = (g, r) => g === GEO.ball ? (r < .15 ? B1 : r < .4 ? B2 : B3) : g === GEO.cyl ? (r < .08 ? G5 : r < .35 ? G7 : g) : g === GEO.ico ? (r < .1 ? OC : g) : g === GEO.cyl6 ? (r < .02 ? G3 : r < .27 ? G6 : g) : g === GEO.cone && r < .2 ? CO : g;
+  class Bag extends V.Bag { put(g, c, x, y, z, sx = 1, ...o) { return super.put(this.fine ? g : slim(g, sx), c, x, y, z, sx, ...o); } }
+  const place = n => ({ n, raw: new Bag(), pt: new Bag(), gl: new Bag(), done() { this.raw.mesh(V.RAW); this.pt.mesh(V.PAINT, undefined, false); this.gl.mesh(V.GLOW, undefined, false); } });
+  return { Bag, place, quads, sheet, tiled, stucco, brick, archway, trim, up, ribbon, oval, lays, hedge }; };
 
 // a warm lit window, w by h, with an arched top if you want it
 const pane = (o = {}) => (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, o.c0 || '#ffdf9c'); q.addColorStop(.55, o.c1 || '#ffb964'); q.addColorStop(1, o.c2 || '#c9702c'); g.save(); g.beginPath(); if (o.arch) { g.moveTo(0, h); g.lineTo(0, w / 2); g.arc(w / 2, w / 2, w / 2, PI, 0); g.lineTo(w, h); g.closePath(); g.clip(); } g.fillStyle = q; g.fillRect(0, 0, w, h);
@@ -53,15 +58,18 @@ const pane = (o = {}) => (g, w, h) => { const q = g.createLinearGradient(0, 0, 0
   for (const [x, s] of o.folk || []) { g.fillStyle = 'rgba(52,22,18,.88)'; g.fillRect(w * x - 2 * s | 0, h - 13 * s | 0, 4 * s, 4 * s); g.fillRect(w * x - 4 * s | 0, h - 9 * s | 0, 8 * s, 9 * s); }
   g.fillStyle = o.bar || '#3a2018'; const nx = o.nx || 2, ny = o.ny || 3; for (let i = 1; i < nx; i++) g.fillRect(Math.round(i * w / nx) - 1, 0, 2, h); for (let i = 1; i < ny; i++) g.fillRect(0, Math.round(i * h / ny) - 1, w, 1); g.restore(); };
 
+// how much you're facing inland, 0 to 1: the camera stands back and looks up when you are. Not on a phone held upright, which sees all the way up already
+const facing = () => innerHeight > innerWidth ? 0 : Math.max(0, Math.cos(V3.yaw)) ** 2;
 // a bell
 const bong = (V, f, v, d = 1.6) => { V.tone(d, f, f * .996, .13 * v, 'sine'); V.tone(d * .6, f * 2.01, f * 2, .06 * v, 'sine'); V.tone(d * .35, f * 2.74, f * 2.72, .045 * v, 'sine'); };
 // what one player does that the other should see too goes down the line as { t: 'strip' }. The game ignores a message it doesn't know
+const DONE = V3.stripDone = { bell: 0, piano: 0 };                                          // counts, so the tests can tell it happened
 const HEAR = []; let line = null; const tell = d => { if (net.conn && net.conn.open) net.conn.send({ t: 'strip', ...d }); };
 setInterval(() => { const c = net.conn; if (!c || c === line || !c.on) return; line = c; c.on('data', d => { if (d && d.t === 'strip' && net.conn === c) for (const f of HEAR) f(d); }); }, 400);
 
 // ================================================================== THE GRAND PALAVER
 V3.kildaParts.push({ name: 'strip-theatre', box: [-6, -26, 26, 6.2], far: 78, replaces: ['theatre'], build(V) {
-  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), b = V.place('palaver');
+  const { THREE, T, F, GEO, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('palaver');
   const g = new THREE.Group(); g.position.set(10, F, 3); T.add(g);                              // from here on: x -16 to 16, z 0 at the front and minus going back
   const r = new Bag(), p = new Bag(), e = new Bag(), w = K.tiled(K.stucco(), .25), S = K.sheet(), s = S.on(g);
   const CREAM = 0xdcc698, PALE = 0xf0e0b8, SAND = 0xbf9f70, DARK = 0x3a2c2c, GOLD = 0xd8a03a, WINE = 0x5a1622, COPPER = 0x4fa08c;
@@ -148,7 +156,7 @@ V3.kildaParts.push({ name: 'strip-theatre', box: [-6, -26, 26, 6.2], far: 78, re
   for (const q of [-1, 1]) s.put(ghost, 13, 3.4, q * 12.76, 12.9, -25.4 + 0, q * PI / 2, .5); s.put(ghost, 16, 4.4, 0, 10.4, -28.9, PI, .55);
   { const z = -28.92; r.box(0x2a2024, 5, .1, z, 4.4, 4.6, .14); for (let i = 0; i < 9; i++) r.box(0x4a5a52, 5, .2 + i * .5, z - .08, 4.1, .42, .08); r.box(0x2a1a18, -6, 0, z, 1.5, 2.6, .16); p.box(0x2f5a4a, -6, .08, z - .08, 1.15, 2.35, .08); s.put(S.pic(90, 18, (c, W, H) => { R(c, '#141018', 0, 0, W, H); fit(c, 'STAGE DOOR', 5, 4, W - 10, 10, '#ffe2a0', { k: 1.6 }); }), 2.2, .44, -6, 3.1, z - .1, PI, 1.4); e.box([4, 2.7, 1.3], -6, 3.42, z - .3, .5, .1, .2); r.box(0x5a4a44, -8.8, 0, z - .7, 1.7, 1.2, 1.1); r.box(0x3a5a4a, 0, 0, z - .6, 1.2, 1.1, .9); for (const x of [-11, 10.6]) r.cyl(0x6a5a50, x, 0, z - .1, .08, 15.4, GEO.cyl6); for (let i = 0; i < 4; i++) w.box(PALE, -9.6 + i * 6.4, .9, z, .6, 14.5, .3, { a: .85, b: 1 }); }
 
-  r.mesh(RAW, g); p.mesh(PAINT, g); e.mesh(GLOW, g, false); w.mesh(g); cr.mesh(RAW, cg); cp.mesh(PAINT, cg); S.done();
+  r.mesh(RAW, g); p.mesh(PAINT, g, false); e.mesh(GLOW, g, false); w.mesh(g); cr.mesh(RAW, cg); cp.mesh(PAINT, cg, false); S.done();
   solid(-6, -26, 26, 3); V.hide(g, -6, -26, 26, 1.2, 17);
   const cut = new THREE.Object3D(); V.hide(cut, -1.3, 1.6, 21.3, 6.4, 5); let ck = 1; V.tick((now, dt) => { const on = (cut.scale.y < .6 && Math.cos(V3.yaw) < .75) || g.scale.y < .6 ? 0 : 1; ck += cl(on - ck, -dt * 4.5, dt * 4.5); cg.scale.y = Math.max(.02, ck); cg.visible = ck > .06; });
 
@@ -160,21 +168,26 @@ V3.kildaParts.push({ name: 'strip-theatre', box: [-6, -26, 26, 6.2], far: 78, re
 
   // ---------- out the front: red carpet, ropes, two palms in pots, a board on the footpath
   b.pt.box(0x9c1824, 10, F + .001, 5, 3.1, .016, 4.3); for (const x of [8.55, 11.45]) b.pt.box(0xd8a03a, x, F + .002, 5, .1, .02, 4.3);
-  for (const x of [8.1, 11.9]) { for (const z of [3.75, 5.15]) { b.pt.cyl(0xe0b048, x, F, z, .05, .95); b.pt.cyl(0xe0b048, x, F, z, .19, .05); b.pt.put(GEO.ball, 0xe0b048, x, F + .98, z, .085, .085, .085); } let u = null; for (let i = 0; i <= 6; i++) { const t = i / 6, c = [x, F + .86 - Math.sin(t * PI) * .24, mix(3.75, 5.15, t)]; if (u) b.pt.bar(0xa81c2c, u, c, .04); u = c; } solid(x - .1, 3.6, x + .1, 5.25); }
+  for (const x of [8.1, 11.9]) { for (const z of [3.65, 4.6]) { b.pt.cyl(0xe0b048, x, F, z, .05, .95); b.pt.cyl(0xe0b048, x, F, z, .19, .05); b.pt.put(GEO.ball, 0xe0b048, x, F + .98, z, .085, .085, .085); } let u = null; for (let i = 0; i <= 6; i++) { const t = i / 6, c = [x, F + .86 - Math.sin(t * PI) * .24, mix(3.65, 4.6, t)]; if (u) b.pt.bar(0xa81c2c, u, c, .04); u = c; } solid(x - .1, 3.5, x + .1, 4.62); }
   for (const x of [.9, 19.1]) { b.pt.box(0x7a2a24, x, F, 4, .8, .62, .8); b.pt.box(0xd8a03a, x, F + .56, 4, .88, .07, .88); V.palm(b, x, 4, 1.5, { y: .55, lit: false, fx: false, solid: false, size: .5, lean: .05 }); solid(x - .4, 3.6, x + .4, 4.4); }
   b.pt.put(GEO.box, 0x2a2024, 15.4, F + .5, 4.32, .8, 1.05, .05, .25, -.2); b.pt.put(GEO.box, 0x2a2024, 15.32, F + .5, 4.02, .8, 1.05, .05, .25, .2); { const t = V.pic(52, 66, (c, W, H) => { R(c, '#1c2a26', 0, 0, W, H); fit(c, 'TONIGHT', 6, 6, W - 12, 9, '#ffe14a'); fit(c, 'SOLD OUT', 5, 20, W - 10, 11, '#f4f0e4'); fit(c, '(SORT OF)', 9, 36, W - 18, 7, '#f4f0e4'); fit(c, 'BYO CUSHION', 6, 51, W - 12, 7, '#8ae8c0'); }), o = V.board(.74, .96, t, 15.41, F + .5, 4.36, 1, .25); o.rotation.order = 'YXZ'; o.rotation.x = -.2; } solid(15, 3.9, 15.8, 4.5);
   V.fx('kilda', 4.5, F + 3.3, 5.2, 0xffc070, 2, 12); V.fx('kilda', 15.5, F + 3.3, 5.2, 0xffc070, 2, 12); V.fx('kilda', 10, F + 11, 6.2, 0xff7a54, 1.7, 15); V.fx('kilda', 10, F + 2.7, .4, 0xffa850, 1.5, 8);
-  V.crowd([{ x: 7.5, z: 4.4, look: { top: '#8a1a28', legs: '#2a1420', hair: '#d8d0c8', hat: ['cap', '#8a1a28'], mo: 1, sleeve: 1, badge: '#e0b048', dress: 1 } }, { x: 5.4, z: 4.2, look: { top: '#2a6a7a', legs: '#2a2434', hair: '#2a1a14', style: 'bun', skin: 2, hold: ['icecream', '#ffd0e0'] } }, { x: 4.5, z: 4.5, flip: true, look: { top: '#d8a040', legs: '#3a3a44', hair: '#8a5a2a', beard: 1, belly: 1, short: 1, shoes: '#e8e0d0' } }, { x: 17.4, z: 4.1, look: { top: '#a83a6a', legs: '#a83a6a', dress: 1, hair: '#e0b860', style: 'long', hold: ['cup'] } }], { solid: true });
+  V.crowd([{ x: 7.4, z: 4.05, look: { top: '#8a1a28', legs: '#2a1420', hair: '#d8d0c8', hat: ['cap', '#8a1a28'], mo: 1, sleeve: 1, badge: '#e0b048', dress: 1 } }, { x: 5.4, z: 4, look: { top: '#2a6a7a', legs: '#2a2434', hair: '#2a1a14', style: 'bun', skin: 2, hold: ['icecream', '#ffd0e0'] } }, { x: 4.5, z: 4.15, flip: true, look: { top: '#d8a040', legs: '#3a3a44', hair: '#8a5a2a', beard: 1, belly: 1, short: 1, shoes: '#e8e0d0' } }, { x: 17.4, z: 4, look: { top: '#a83a6a', legs: '#a83a6a', dress: 1, hair: '#e0b860', style: 'long', hold: ['cup'] } }], { solid: true });
   const LINES = ['THE DAMP SOCKS? SOLD OUT, LOVE', 'HAMLET ON ICE? HE HASN\'T DEFROSTED', 'MAGIC BARRY LOST THE RABBIT AGAIN', 'STANDING ROOM ONLY. IN THE CAR PARK', 'TRY THE PUB. THE BAND\'S FREE']; let li = 0;
   V.act({ at: [-3.05, 4.1], r: 1.6, label: 'ASK FOR A TICKET', go() { V.say(LINES[li++ % LINES.length], 3); V.tone(.07, 900, 900, .06, 'square'); } });
   V.zone('THE GRAND PALAVER', [-6, 3, 26, 6.6]);
+  V.lay(V.rect(-13.9, -4, 33.9, 3.55), V3.kilda.mat.foot, F - .008);
+  // the lanes either side: a paling fence across each, a light over it, bins nobody's emptied
+  for (const [x0, x1, words, c] of [[-13.7, -6.35, 'NO PARKING. EVER', '#ffe14a'], [26.35, 33.6, 'STAGE DOOR ROUND THE BACK', '#8ae8e0']]) { const L = x1 - x0, m = (x0 + x1) / 2, fg = new THREE.Group(), q = new Bag(); fg.position.set(m, F, 2.4); T.add(fg); for (let i = 0, n = Math.round(L / .3); i < n; i++) q.box(V.col(0x6a4a36, .75 + rn() * .5), -L / 2 + (i + .5) * L / n, 0, 0, L / n * .92, 1.95 + rn() * .12, .06); for (const y of [.5, 1.5]) q.box(0x4a3226, 0, y, -.07, L, .12, .08); for (const x of [-L / 2 + .1, 0, L / 2 - .1]) q.box(0x3a2a22, x, 0, -.1, .14, 2.2, .14); q.box(0x2a2430, L / 2 - .5, 2.2, -.1, .05, .9, .05); q.box(0x2a2430, L / 2 - .5, 3.05, .12, .3, .1, .5); q.mesh(RAW, fg); const o = V.board(2.3, .42, V.pic(150, 27, (g, W, H) => { g.fillStyle = '#1c1a22'; g.fillRect(0, 0, W, H); fit(g, words, 5, 8, W - 10, 11, c, { k: 1.4 }); }), 0, 1.15, .05, 1, 0, fg); b.gl.box([4, 2.8, 1.4], m + L / 2 - .5, F + 2.98, 2.55, .22, .06, .3);
+    V.hide(fg, x0, 2.2, x1, 2.6, 2.2); solid(x0, 2.2, x1, 2.6); V.fx('kilda', m + L / 2 - .7, F + 2.4, 3.3, 0xffb868, 1.4, 8); }
+  for (const [x, c] of [[-12.9, 0x2f5a4a], [-12.2, 0x5a3a2a], [27.2, 0x2f5a4a]]) { b.raw.box(c, x, F, 3.05, .55, .95, .55); b.raw.box(0x1c1a22, x, F + .95, 3.05, .6, .08, .6); solid(x - .28, 2.77, x + .28, 3.33); }
   // stand back and look up when you're facing it. Any other way round it's the usual camera
-  const cam = V.cam([-9, 3.4, 29, 22.5], {}); V.tick(() => { const k = Math.max(0, Math.cos(V3.yaw)) ** 2; cam.D = mix(48, 66, k); cam.y = mix(5.4, 11, k); cam.p = mix(.29, .17, k); }, true);
+  const cam = V.cam([-9, 3.4, 29, 22.5], {}); V.tick(() => { const k = facing(); cam.D = mix(48, 66, k); cam.y = mix(5.4, 11, k); cam.p = mix(.29, .17, k); }, true);
   b.done(); } });
 
 // ================================================================== THE CLOCK TOWER: it tells the real time
 V3.kildaParts.push({ name: 'strip-clock', box: [-84, -8, -66, 5], far: 72, replaces: ['clock'], build(V) {
-  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), b = V.place('clock'), CX = -73, CZ = -1;
+  const { THREE, T, F, GEO, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('clock'), CX = -73, CZ = -1;
   const g = new THREE.Group(); g.position.set(CX, F, CZ); T.add(g);                             // the tower itself, z 0 in its middle
   const r = new Bag(), p = new Bag(), e = new Bag(), bm = K.brick(), k = K.tiled(bm, 1), S = K.sheet(512), s = S.on(g), so = S.on(T);
   const BR = 0xa85a40, CEM = 0xdccdb0, CEM2 = 0xb8a684, TILE = 0xb4583a;
@@ -195,7 +208,7 @@ V3.kildaParts.push({ name: 'strip-clock', box: [-84, -8, -66, 5], far: 72, repla
   r.box(CEM2, 0, .44, 1.78, .8, .5, .5); r.box(CEM, 0, .92, 1.78, .92, .08, .6);
   s.put(S.pic(46, 58, (c, W, H) => { const q = (k, x, y, w, h) => { c.fillStyle = k; c.fillRect(x, y, w, h); }, A = '#5a3416', B = '#8a5426', C = '#b87a38', D = '#e0a85a'; q(A, 5, 40, 36, 18); q(B, 7, 40, 32, 18); q(C, 8, 41, 13, 15); q(D, 9, 42, 6, 9); q(A, 21, 38, 5, 20); q(D, 17, 40, 5, 5); q(D, 25, 40, 5, 5); q(A, 20, 44, 7, 3); q(B, 17, 33, 12, 7); q(A, 13, 13, 20, 23); q(B, 14, 13, 18, 22); q(C, 14, 13, 10, 20); q(D, 15, 16, 6, 8); q(A, 17, 20, 4, 3); q(A, 26, 20, 4, 3); q(D, 22, 20, 3, 8); q(A, 14, 28, 18, 5); q(B, 12, 30, 5, 4); q(B, 29, 30, 5, 4); q(A, 6, 10, 34, 4); q(C, 7, 9, 32, 2); q(A, 13, 1, 20, 9); q(B, 14, 1, 18, 8); q(C, 15, 2, 8, 6); q(D, 16, 2, 4, 3); q(A, 13, 7, 20, 2); }), .92, 1.16, 0, 1.58, 1.8, 0, .95);
   so.put(S.pic(150, 34, (c, W, H) => { c.fillStyle = '#7a5226'; c.fillRect(0, 0, W, H); c.fillStyle = '#a8763a'; c.fillRect(2, 2, W - 4, H - 4); c.fillStyle = '#4a2e14'; c.fillRect(3, 3, W - 6, H - 6); fit(c, 'TO THE BLOKE WHO', 8, 7, W - 16, 8, '#f0c878'); fit(c, 'DRAINED THE SWAMP', 8, 20, W - 16, 8, '#f0c878'); }), 1.5, .34, CX, F + .26, CZ + 2.22, 0, .8);
-  r.mesh(RAW, g); p.mesh(PAINT, g); e.mesh(GLOW, g, false); k.mesh(g); solid(CX - 2.2, CZ - 2.2, CX + 2.2, CZ + 2.2); V.hide(g, CX - 1.7, CZ - 1.7, CX + 1.7, CZ + 1.7, 15);
+  r.mesh(RAW, g); p.mesh(PAINT, g, false); e.mesh(GLOW, g, false); k.mesh(g); solid(CX - 2.2, CZ - 2.2, CX + 2.2, CZ + 2.2); V.hide(g, CX - 1.7, CZ - 1.7, CX + 1.7, CZ + 1.7, 15);
 
   // ---------- the four faces: one picture, drawn again each minute from the clock on this computer
   const face = document.createElement('canvas'); face.width = face.height = 128; const fc = face.getContext('2d'), ft = new THREE.CanvasTexture(face); ft.encoding = THREE.sRGBEncoding; ft.magFilter = THREE.NearestFilter; ft.minFilter = THREE.LinearFilter; ft.generateMipmaps = false; let shown = -1;
@@ -205,7 +218,7 @@ V3.kildaParts.push({ name: 'strip-clock', box: [-84, -8, -66, 5], far: 72, repla
 
   // ---------- the bell. E rings it (your mate hears it too), it strikes the hour, and the gulls don't like it
   const bell = new THREE.Group(); bell.position.set(0, 12.75, 0); g.add(bell); { const q = new Bag(); q.put(new THREE.CylinderGeometry(.24, .62, .8, 12), 0xc08a34, 0, -.62, 0); q.put(GEO.ball, 0xc08a34, 0, -.22, 0, .25, .16, .25); q.put(GEO.tor, 0xd8a03a, 0, -1.02, 0, .62, .62, .5, 0, PI / 2); q.put(GEO.ball, 0x3a2a20, 0, -1.1, 0, .12, .12, .12); q.box(0x4a3020, 0, -.05, 0, 2.2, .14, .14); q.mesh(PAINT, bell, false); }
-  let swing = 0, toll = [], hour = new Date().getHours(); const hit = () => { swing = 1; bong(V, 392, V.hear(CX, CZ, 60) + .02, 2.6); for (const q of G) if (!q.up) { q.up = 1; q.t = 0; } };
+  let swing = 0, toll = [], hour = new Date().getHours(); const hit = () => { swing = 1; DONE.bell++; bong(V, 392, V.hear(CX, CZ, 60) + .02, 2.6); for (const q of G) if (!q.up) { q.up = 1; q.t = 0; } };
   const perch = [[-1.75, 8.42, 1.5], [1.2, 8.42, 1.62], [1.7, 13.8, .4], [-1.5, 13.8, 1.75], [-2.0, .5, 1.9]].map(([x, y, z]) => [CX + x, y, CZ + z]).concat([[-79.6, 1.18, 3.3], [-68.2, 1.18, 3.3]]);
   const G = perch.map(([x, y, z], i) => ({ x, y, z, px: x, py: y, pz: z, a: i * 1.7, t: 0, up: 0, f: 0, flip: i % 2 === 1, h: 1, look: {} }));
   V.crowd(G, { cell: [28, 22], tall: .5, frames: 3, cast: false, glow: .3, draw(c, x, y, o, f) { const q = (k, a, b, w, h) => { c.fillStyle = k; c.fillRect(x + a, y + b, w, h); }; if (!f) { q('#f4f0ea', 9, 8, 11, 7); q('#f4f0ea', 17, 4, 6, 6); q('#8a90a0', 6, 9, 10, 4); q('#2a2630', 4, 11, 4, 2); q('#e8502a', 23, 6, 3, 2); q('#1a1418', 20, 5, 1, 2); q('#e8502a', 12, 15, 1, 5); q('#e8502a', 16, 15, 1, 5); } else { q('#f4f0ea', 9, 10, 11, 4); q('#f4f0ea', 18, 8, 5, 4); q('#e8502a', 23, 10, 3, 1); q('#1a1418', 21, 9, 1, 1); if (f === 1) { q('#aab0be', 9, 2, 5, 9); q('#2a2630', 7, 1, 4, 3); } else { q('#aab0be', 9, 12, 5, 7); q('#2a2630', 7, 17, 4, 3); } } } });
@@ -225,16 +238,17 @@ V3.kildaParts.push({ name: 'strip-clock', box: [-84, -8, -66, 5], far: 72, repla
   for (const [x, z, a, c] of beds) for (let i = 0; i < 8; i++) { const t = i * 2.4, q = Math.sqrt((i + .5) / 8) * .8; V.plant(rose, x + Math.cos(t) * a * q, z + Math.sin(t) * c * q, .72 + rn() * .25); }
   V.bench(b, -78.6, -1.9); V.bench(b, -67.6, -1.9); V.bin(b, -80.6, -2, 0x2a4a44); V.lampPost(b, -76.6, 1.9, { h: 3.7, i: 1.6, d: 12 }); solid(-76.75, 1.75, -76.45, 2.05); V.lampPost(b, -69.4, -7, { h: 3.7, i: 1.5, d: 12 }); solid(-69.55, -7.15, -69.25, -6.85);
   V.fx('kilda', CX, F + 9.6, CZ + 3.4, 0xffd890, 1.1, 10); V.fx('kilda', CX, F + 1.4, CZ + 3.2, 0xffb868, 1.3, 8);
-  const cam = V.cam([-83.4, -9, -64.6, 22.5], {}); V.tick(() => { const q = Math.max(0, Math.cos(V3.yaw)) ** 2; cam.D = mix(48, 66, q); cam.y = mix(5.4, 10.8, q); cam.p = mix(.29, .17, q); }, true);
-  S.done(); b.done(); } });
+  const cam = V.cam([-83.4, -9, -64.6, 22.5], {}); V.tick(() => { const q = facing(); cam.D = mix(48, 66, q); cam.y = mix(5.4, 10.8, q); cam.p = mix(.29, .17, q); }, true);
+  b.raw.box(CEM2, CX, F, CZ, 4.36, .21, 4.36); b.raw.box(CEM, CX, F + .2, CZ, 3.86, .23, 3.86); b.raw.box(CEM, CX, F + .42, CZ, 3.1, .5, 3.1); b.raw.box(0x5a3226, CX, F + .9, CZ, 2.7, .05, 2.7);
+  S.done(); b.done(); const all = new THREE.Group(); for (const o of [...g.children]) all.add(o); g.add(all); V.tick(() => { all.visible = g.scale.y > .13; }); } });   // sunk out of the way, it leaves a tidy stump, not a stack of pancakes
 
 // ================================================================== THE PALM GARDENS
 V3.kildaParts.push({ name: 'strip-gardens', box: [-118, -14, -66, 5], far: 74, replaces: ['gardens'], build(V) {
-  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, M, grain, tex, cv, rn, solid, col } = V, K = more(V), b = V.place('gardens'), S = K.sheet(512), CEM = 0xe0cfae;
+  const { THREE, T, F, GEO, RAW, PAINT, GLOW, M, grain, tex, cv, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('gardens'), low = new Bag()/* no shadow from these */, lb = { raw: low, pt: low, gl: b.gl }, S = K.sheet(512), CEM = 0xe0cfae;
   // ---------- lawn and paths (the clock garden's too, so they join up)
   const grass = grain(M({ roughness: 1, map: tex(cv(128, 128, (g, w, h) => { g.fillStyle = '#4c6a34'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2800; i++) { const l = rn(); g.fillStyle = `rgb(${50 + l * 48 | 0},${78 + l * 54 | 0},${36 + l * 26 | 0})`; g.fillRect(rn() * w | 0, rn() * h | 0, 1, 2 + rn() * 3 | 0); } for (let i = 0; i < 22; i++) { g.fillStyle = rn() < .7 ? '#e0dcc0' : '#d8b04a'; g.fillRect(rn() * w | 0, rn() * h | 0, 1, 1); } }), 1, 1) }), .3);
   const grav = grain(M({ roughness: 1, map: tex(cv(96, 96, (g, w, h) => { g.fillStyle = '#b8936a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${rn() < .5 ? '110,80,52' : '232,204,160'},${.15 + rn() * .35})`; g.fillRect(rn() * w | 0, rn() * h | 0, 1 + rn() * 2 | 0, 1); } }), 1, 1) }), .22), edge = grain(M({ color: 0x8a7a66, roughness: 1 }), .4);
-  const lawn = V.lay(V.rect(-136, -46, -57, 3.5), grass, F - .012);
+  const lawn = V.lay(V.rect(-136, -46, -52.1, 3.5), grass, F - .012);
   const P = [[[[-104, 4.1], [-104, 1.5], [-103.4, -1.6], [-101, -3.4], [-97, -3.6], [-93, -3.2], [-88, -2.2], [-83, -1.4], [-79.6, -.8], [-76, .2]], 1.15], [[[-103.6, -1.2], [-106, -5], [-109.5, -7.6], [-113.6, -7], [-115.4, -3.6], [-113.4, -.2], [-109, .9], [-104, .8]], .95], [[[-93, -3.2], [-93, -5]], 1.2], [[[-73, 4.1], [-73, 1]], 1.6], [[[-86.6, 4.1], [-86.4, 1], [-86.8, -2.2]], .95], [[[-70.8, -1], [-70.6, -4.2], [-73, -5.4], [-75.6, -4.2], [-76, -1], [-74.4, 2], [-71.6, 2], [-70.6, -1]], .9]];
   K.lays(P.map(([q, w]) => K.ribbon(q, w + .14)), edge, F - .006); K.lays(P.map(([q, w]) => K.ribbon(q, w)), grav, F + .001);
   K.lays([K.oval(-93, -7.6, 4, 3.9)], grav, F - .001);
@@ -248,8 +262,8 @@ V3.kildaParts.push({ name: 'strip-gardens', box: [-118, -14, -66, 5], far: 74, r
     p.bar(0x2a2430, [0, 3.72, 0], [0, 3.35, 0], .025); p.box(0x2a2430, 0, 3.28, 0, .42, .08, .42); e.box([4.4, 2.9, 1.3], 0, 2.88, 0, .28, .4, .28); p.box(0x2a2430, 0, 2.8, 0, .36, .07, .36); for (const x of [-.16, .16]) for (const z of [-.16, .16]) p.box(0x2a2430, x, 2.86, z, .04, .44, .04); w.mesh(ag); p.mesh(PAINT, ag); e.mesh(GLOW, ag, false); }
   for (const q of [-1, 1]) solid(AX + q * 2.17 - .68, AZ - .5, AX + q * 2.17 + .68, AZ + .5); V.hide(ag, AX - 2.8, AZ - .4, AX + 2.8, AZ + .4, 5); V.fx('kilda', AX, F + 2.9, AZ + .3, 0xffb860, 2, 11);
   // hedges along the street, open at the arch and again near the clock tower
-  for (const [x0, x1] of [[-119.5, -107], [-101, -88.4], [-84.8, -82.2]]) { K.hedge(b, x0, 3.05, x1, 3.05, .75, .8); solid(x0, 2.7, x1, 3.4); }
-  K.hedge(b, -119.4, -14.5, -65.6, -14.5, .8, .9); K.hedge(b, -119, -14, -119, 2.6, .9, .9);
+  for (const [x0, x1] of [[-119.5, -107], [-101, -88.4], [-84.8, -82.2]]) { K.hedge(lb, x0, 3.05, x1, 3.05, .75, .8); solid(x0, 2.7, x1, 3.4); }
+  K.hedge(lb, -119.4, -14.5, -65.6, -14.5, .8, .9); K.hedge(lb, -119, -14, -119, 2.6, .9, .9);
 
   // ---------- the rotunda
   const RX = -93, RZ = -7.6, n8 = i => i * PI / 4 + PI / 8, cyl8 = new THREE.CylinderGeometry(1, 1, 1, 8); cyl8.rotateY(PI / 8);
@@ -264,31 +278,31 @@ V3.kildaParts.push({ name: 'strip-gardens', box: [-118, -14, -66, 5], far: 74, r
   V.hide(rf, RX - 3, RZ - 3, RX + 3, RZ + 3, 4.6); V.fx('kilda', RX, F + 2.4, RZ + .6, 0xffc070, 1.9, 11);
   // somebody left a piano in it
   { const x = RX, z = RZ - 1.5; b.pt.box(0x5a2a1c, x, F + .45, z, 1.6, 1.2, .5); b.pt.box(0x6a3422, x, F + 1.15, z + .32, 1.6, .1, .36); b.pt.box(0xf4ecd8, x, F + 1.25, z + .36, 1.42, .03, .24); for (let i = 0; i < 9; i++) b.pt.box(0x14101a, x - .6 + i * .15, F + 1.275, z + .3, .07, .02, .12); b.pt.box(0x5a2a1c, x - .7, F + .45, z + .4, .1, .7, .1); b.pt.box(0x5a2a1c, x + .7, F + .45, z + .4, .1, .7, .1); b.pt.box(0xd8a03a, x, F + 1.5, z + .27, .5, .3, .02); b.pt.box(0x3a2018, x, F + .45, z + .95, .7, .42, .32); solid(x - .85, z - .3, x + .85, z + 1.15); }
-  const TUNE = [[392, 330, 392, 523, 494, 440], [440, 392, 330, 294, 330, 262], [330, 392, 440, 523, 587, 523], [494, 392, 440, 494, 523, 523]]; let bar = 0, notes = [], playing = 0; const plink = i => { playing = 1.9; TUNE[i % 4].forEach((f, j) => setTimeout(() => { const v = .05 + V.hear(RX, RZ, 30) * .95; V.tone(.55, f, f * .998, .11 * v, 'triangle'); V.tone(.5, f / 2, f / 2, .05 * v, 'sine'); notes.push({ t: 0, a: j * 1.3 }); }, j * 270)); };
+  const TUNE = [[392, 330, 392, 523, 494, 440], [440, 392, 330, 294, 330, 262], [330, 392, 440, 523, 587, 523], [494, 392, 440, 494, 523, 523]]; let bar = 0, notes = [], playing = 0; const plink = i => { playing = 1.9; DONE.piano++; TUNE[i % 4].forEach((f, j) => setTimeout(() => { const v = .05 + V.hear(RX, RZ, 30) * .95; V.tone(.55, f, f * .998, .11 * v, 'triangle'); V.tone(.5, f / 2, f / 2, .05 * v, 'sine'); notes.push({ t: 0, a: j * 1.3 }); }, j * 270)); };
   HEAR.push(d => { if (Number.isFinite(d.piano)) plink(d.piano | 0); }); V.act({ at: [RX, RZ + .15], r: 1.5, label: 'PLAY THE PIANO', when: () => playing <= 0, go() { plink(bar); tell({ piano: bar }); bar++; } });
   V.tick((now, dt) => { playing = Math.max(0, playing - dt); for (const q of notes) q.t += dt; notes = notes.filter(q => q.t < 1.5); }); V.hud(g => { for (const q of notes) { const p = V.at(RX + Math.sin(q.a) * .7, F + 1.9 + q.t * 1.1, RZ - 1.2); if (p.behind) continue; g.globalAlpha = Math.min(1, (1.5 - q.t) * 2); V.text(g, q.a % 2.6 < 1.3 ? '♪' : '♫', p.x + Math.sin(q.t * 4 + q.a) * 5, p.y, { size: 22, c: '#ffe0a0', plain: true }); } });
 
   // ---------- palms: fat old date palms, tall thin ones, and more of both out the back
-  for (const [x, z, h, l] of [[-107.6, -2.6, 4.6, 1], [-99.6, .4, 4.9, 1], [-94.6, .6, 4.2], [-89.6, 1.1, 4.8, 1], [-98.4, -7.4, 4.5, 1], [-111.7, -3.9, 4.9, 1], [-108.8, -11.6, 5.2], [-116.6, -10.4, 4.6], [-87, -5.6, 4.4, 1], [-101.6, -11.8, 4.7]]) V.palm(b, x, z, h, { fat: true, lit: !!l, fx: l && x < -106, size: .95 });
-  for (const [x, z, h, l] of [[-116.6, 1, 8.4, 1], [-104.4, -9.4, 9.4, 1], [-88.6, -11.4, 9, 1], [-96.4, -12.6, 8.2], [-84, -9.8, 8.6], [-112.6, -13, 9.2], [-83.6, 1.4, 7.6, 1]]) V.palm(b, x, z, h, { lit: !!l, fx: false });
-  for (let i = 0; i < 9; i++) V.palm(b, -121 + i * 7.1 + rn() * 2, -37 - rn() * 5, 6 + rn() * 6, { lit: false, solid: false, fat: i % 3 === 1 });
+  for (const [x, z, h, l] of [[-107.6, -2.6, 4.6, 1], [-99.6, .4, 4.9, 1], [-94.6, .6, 4.2], [-89.6, 1.1, 4.8, 1], [-98.4, -7.4, 4.5, 1], [-112.7, -5.2, 4.9, 1], [-108.8, -11.6, 5.2], [-116.6, -10.4, 4.6], [-87, -5.6, 4.4, 1], [-101.6, -11.8, 4.7]]) b.gl.fine = x < -106, V.palm(b, x, z, h, { fat: true, lit: !!l, fx: l && x < -106, size: .95 }), b.gl.fine = false;
+  for (const [x, z, h, l] of [[-115.2, 1.9, 5.7, 1], [-108.1, 2.1, 5.3, 1], [-117.4, -1.6, 8.8], [-104.4, -9.4, 9.4, 1], [-88.6, -11.4, 9, 1], [-96.4, -12.6, 8.2], [-84, -9.8, 8.6], [-112.6, -13, 9.2], [-83.6, 1.4, 7.6, 1]]) b.gl.fine = x < -106, V.palm(b, x, z, h, { lit: !!l, fx: false }), b.gl.fine = false;
+  for (let i = 0; i < 7; i++) V.palm(lb, -121 + i * 9.1 + rn() * 2, -37 - rn() * 5, 6 + rn() * 6, { lit: false, solid: false, fat: i % 3 === 1 });
   // ---------- flower beds, seats, a drinking fountain
   const soil = grain(M({ color: 0x3a281e, roughness: 1 }), .5), beds = [[-106.6, -.35, .9, .55], [-109.9, -3.3, 1, 2], [-97.4, -1.2, 1.7, .75], [-90.4, -.9, 1.5, .55], [-113, 2, 1.5, .5], [-99, -11.4, 1.7, .8]].filter((q, i) => i !== 1);
   K.lays(beds.map(q => K.oval(...q)), soil, F + .03); const fl = V.leaf(44, 26, (c, W, H) => { for (let i = 0; i < 70; i++) { const l = .6 + rn() * .6; c.fillStyle = `rgb(${66 * l | 0},${104 * l | 0},${52 * l | 0})`; c.fillRect(rn() * W | 0, 10 + rn() * 16 | 0, 2, 4); } for (let i = 0; i < 20; i++) { c.fillStyle = ['#ff7a3a', '#ffd24a', '#f04a7a', '#fff4e0', '#b06ae0'][rn() * 5 | 0]; const x = rn() * 40 | 0, y = 1 + rn() * 14 | 0; c.fillRect(x, y, 4, 3); c.fillRect(x + 1, y - 1, 2, 5); } }); fl.many = true;
-  for (const [x, z, a, c] of beds) { const n = Math.round((a + c) * 4.4); for (let i = 0; i < n; i++) { const t = i / n * 2 * PI; b.raw.put(GEO.ico, col(0xb8a48a, .8 + rn() * .3), x + Math.cos(t) * a, F + .05, z + Math.sin(t) * c, .2, .13, .17, rn() * 3); } solid(x - a * .8, z - c * .7, x + a * .8, z + c * .7); for (let i = 0; i < 9; i++) { const t = i * 2.4, q = Math.sqrt((i + .5) / 9) * .85; V.plant(fl, x + Math.cos(t) * a * q, z + Math.sin(t) * c * q, .55 + rn() * .2); } }
+  for (const [x, z, a, c] of beds) { const n = Math.round((a + c) * 4.4); for (let i = 0; i < n; i++) { const t = i / n * 2 * PI; low.put(GEO.ico, col(0xb8a48a, .8 + rn() * .3), x + Math.cos(t) * a, F + .05, z + Math.sin(t) * c, .2, .13, .17, rn() * 3); } solid(x - a * .8, z - c * .7, x + a * .8, z + c * .7); for (let i = 0; i < 9; i++) { const t = i * 2.4, q = Math.sqrt((i + .5) / 9) * .85; V.plant(fl, x + Math.cos(t) * a * q, z + Math.sin(t) * c * q, .55 + rn() * .2); } }
   for (let i = 0; i < 16; i++) V.plant(V.BUSH, -118 + i * 3.4 + rn(), -13.3 + rn() * .5, 1 + rn() * .6);
   const SX = -110.2, SZ = -4.9; V.bench(b, SX, SZ); V.bench(b, -92.2, 1.9); V.bench(b, -96.6, 1.9); V.bin(b, -100.6, 2, 0x2a4a44);
   V.lampPost(b, -106.7, -8.6, { h: 3.7, i: 1.6, d: 12 }); solid(-106.85, -8.75, -106.55, -8.45); V.lampPost(b, -99.4, -4.9, { h: 3.7, i: 1.6, d: 12 }); solid(-99.55, -5.05, -99.25, -4.75); V.lampPost(b, -84.9, -3.6, { h: 3.7, i: 1.6, d: 12 }); solid(-85.05, -3.75, -84.75, -3.45);
   { const x = -101.6, z = -.9; b.raw.put(cyl8, CEM, x, F + .1, z, .72, .22, .72); b.raw.put(cyl8, CEM, x, F + .55, z, .26, .8, .26); b.pt.put(cyl8, 0x2f7f7a, x, F + .98, z, .52, .16, .52); b.gl.put(cyl8, [.35, .75, .85], x, F + 1.07, z, .42, .02, .42); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; b.pt.bar(0x2f7f7a, [x + Math.sin(a) * .42, F + 1, z + Math.cos(a) * .42], [x + Math.sin(a) * .34, F + 1.85, z + Math.cos(a) * .34], .035); } b.pt.put(GEO.cone, 0xd8a03a, x, F + 2.05, z, .56, .42, .56); b.pt.put(GEO.ball, 0xd8a03a, x, F + 2.3, z, .09, .09, .09); V.round(x, z, .62);
-    let gulp = 0; const SAY = ['TASTES LIKE PENNIES', 'COLD. A BIT GREEN', 'STILL TASTES LIKE PENNIES']; V.act({ at: [x, z], r: 1.5, label: 'HAVE A DRINK', go() { V.say(SAY[gulp++ % 3], 2.2); V.noise(.5, 900, 3, .12, 'bandpass', 1500); for (let i = 0; i < 3; i++) setTimeout(() => V.tone(.09, 210, 130, .12, 'sine'), 500 + i * 230); } }); }
+    let gulp = 0; const SAY = ['TASTES LIKE COINS', 'COLD. A BIT GREEN', 'STILL TASTES LIKE COINS']; V.act({ at: [x, z], r: 1.5, label: 'HAVE A DRINK', go() { V.say(SAY[gulp++ % 3], 2.2); V.noise(.5, 900, 3, .12, 'bandpass', 1500); for (let i = 0; i < 3; i++) setTimeout(() => V.tone(.09, 210, 130, .12, 'sine'), 500 + i * 230); } }); }
 
   // ---------- sit under the palms: a slow look out over the road to the bay. Drag, or the arrow keys, to look about
-  V.act({ at: [SX, SZ + .5], r: 1.5, label: 'SIT UNDER THE PALMS', go() { let look = 0, to = 0, k = 0, t = 0, rus = 1, d0 = null, held = 0; V.start({ hideMe: true, exit: 'GET UP', cam(dt) { t += dt; k = Math.min(1, k + dt * .7); to = cl(to + held * dt * .9, -1.15, 1.15); look += (to - look) * Math.min(1, dt * 4); const e = 1 - (1 - k) ** 3, a = look + Math.sin(t * .16) * .1, x = SX, z = mix(SZ - 4.6, SZ - .6, e), y = F + mix(3.1, 1.75, e) + Math.sin(t * .9) * .012; return { p: [x, y, z], t: [x + Math.sin(a) * 26, F + 2.4 + Math.sin(t * .11) * .3, z + Math.cos(a) * 26], rg: 60 }; },
+  V.act({ at: [SX, SZ + .5], r: 1.5, label: 'SIT UNDER THE PALMS', go() { let look = 0, to = 0, k = 0, t = 0, rus = 1, d0 = null, held = 0; V.start({ hideMe: true, exit: 'GET UP', cam(dt) { t += dt; k = Math.min(1, k + dt * .7); to = cl(to + held * dt * .9, -.85, .85); look += (to - look) * Math.min(1, dt * 4); const e = 1 - (1 - k) ** 3, a = look + Math.sin(t * .16) * .1, x = SX, z = mix(SZ - 4.6, SZ - .6, e), y = F + mix(3.1, 1.6, e) + Math.sin(t * .9) * .012; return { p: [x, y, z], t: [x + Math.sin(a) * 26, F + mix(2, 5.6, e) + Math.sin(t * .11) * .3, z + Math.cos(a) * 26], rg: 60, fov: mix(30, 50, e) }; },
     tick(dt) { V.seat({ x: SX, z: SZ + .55, h: 0 }); rus -= dt; if (rus < 0) { rus = 2.6 + rn() * 3; V.noise(1.8, 2600 + rn() * 1400, .5, .035, 'bandpass', 1500); } },
-    hud(g) { g.globalAlpha = cl(1 - (t - 4) / 1.5, 0, 1) * Math.min(1, t); V.text(g, 'NOWHERE TO BE.', 430, 440, { size: 22 }); }, down(q) { d0 = [q.x, to]; }, move(q, e, h) { if (h && d0) to = cl(d0[1] + (q.x - d0[0]) * .004, -1.15, 1.15); }, up() { d0 = null; },
+    hud(g) { g.globalAlpha = cl(1 - (t - 4) / 1.5, 0, 1) * Math.min(1, t); V.text(g, 'NOWHERE TO BE.', 430, 440, { size: 22 }); }, down(q) { d0 = [q.x, to]; }, move(q, e, h) { if (h && d0) to = cl(d0[1] + (q.x - d0[0]) * .004, -.85, .85); }, up() { d0 = null; },
     key(c) { if (c === 'a' || c === 'arrowleft') { held = 1; return true; } if (c === 'd' || c === 'arrowright') { held = -1; return true; } }, keyup(c) { if (['a', 'd', 'arrowleft', 'arrowright'].includes(c)) held = 0; } }); } });
-  const cam = V.cam([-119, -15, -83.4, 7.6], {}); V.tick(() => { const q = Math.max(0, Math.cos(V3.yaw)) ** 2; cam.D = mix(48, 54, q); cam.y = mix(5.4, 7, q); cam.p = mix(.29, .25, q); }, true);
-  S.done(); b.done(); } });
+  const cam = V.cam([-119, -15, -83.4, 7.6], {}); V.tick(() => { const q = facing(); cam.D = mix(48, 54, q); cam.y = mix(5.4, 7, q); cam.p = mix(.29, .25, q); }, true);
+  S.done(); b.done(); low.mesh(RAW, T, false); } });
 
 // ================================================================== THE TRAMS
 // One old green one on the street side (east, calls at the shelter, takes you home) and one new low one on the bay side (west).
@@ -304,8 +318,10 @@ const along = (q, u) => { let w; if (u < q.t1) return [FAST * u, FAST]; if (u < 
 let last = null, sentAt = 0, heard = -1e9, was = '';
 const run = clock => { const t = clock(); if (last !== null && Math.abs(t - last) > 3) for (const q of LINES) { q.k = null; q.h = 0; q.s = 1; q.wait = q.creep = 0; } const dt = last === null || Math.abs(t - last) > 3 ? 0 : t - last; if (last !== null && dt <= 0 && LINES[0].k !== null) return; last = t;
   const guest = net.role === 'client', w = guest ? net.view : world, now = performance.now(), P = []; if (!guest && w && !w.started) for (const p of w.players) if (p.x > 30000 && !(V3.seats && V3.seats[p.id])) P.push([V3.KM.mx(p.x), V3.KM.mz(p.y)]);
-  if (guest && now - heard > 2500) for (const q of LINES) { q.s = 1; q.h = Math.max(0, q.h - dt * 2); }
-  for (const q of LINES) { const T0 = t - q.at; if (q.k === null) q.k = Math.floor(T0 / EVERY); let u = T0 - q.k * EVERY - q.h; if (u >= q.end) { q.k++; q.h = Math.max(0, T0 - q.k * EVERY > 0 ? T0 - q.k * EVERY : 0); q.s = 1; q.wait = q.creep = 0; u = T0 - q.k * EVERY - q.h; }
+  if (guest && now - heard > 2500) for (const q of LINES) { q.m = null; q.s = 1; q.h = Math.max(0, q.h - dt * 2); }
+  for (const q of LINES) { const T0 = t - q.at;
+    if (guest && q.m) { const m = q.m, u = m.u + m.s * (t - m.c); q.k = m.k; q.s = m.s; q.u = u; q.h = T0 - q.k * EVERY - u; q.on = u >= 0 && u < q.end; if (q.on) { const [d, v] = along(q, u); q.nose = q.dir * (d - END); q.v = v * q.s; } continue; }   // held up: go by what the host says, so it stands dead still when it's stopped
+    if (q.k === null) q.k = Math.floor(T0 / EVERY); let u = T0 - q.k * EVERY - q.h; if (u >= q.end) { q.k++; q.h = Math.max(0, T0 - q.k * EVERY > 0 ? T0 - q.k * EVERY : 0); q.s = 1; q.wait = q.creep = 0; u = T0 - q.k * EVERY - q.h; }
     if (u < 0) { q.on = false; q.u = u; q.v = 0; continue; } const [d, v] = along(q, u); q.on = true; q.u = u; q.nose = q.dir * (d - END); q.v = v * q.s;
     if (guest) { q.h += (1 - q.s) * dt; continue; }
     // anyone in the way?
@@ -315,10 +331,10 @@ const run = clock => { const t = clock(); if (last !== null && Math.abs(t - last
     q.s += cl(s1 - q.s, -dt * 5, dt * .7); if (s1 < .02 && q.s < .02) q.s = 0; q.s = cl(q.s, 0, 1); q.h += (1 - q.s) * dt; }
   // tell the other one, but only while there's something to tell
   if (net.role === 'host' && net.conn && net.conn.open) { const held = LINES.some(q => q.h > .01 || q.s < 1), key = LINES.map(q => q.s.toFixed(1)).join(); if ((held && now - sentAt > (key === was ? 900 : 160)) || (!held && was !== 'free')) { sentAt = now; was = held ? key : 'free'; tell({ tr: LINES.map(q => [q.k, +q.h.toFixed(3), +q.s.toFixed(3)]), c: +t.toFixed(3) }); } } };
-HEAR.push(d => { if (net.role !== 'client' || !Array.isArray(d.tr)) return; heard = performance.now(); d.tr.forEach((a, i) => { const q = LINES[i]; if (!q || !Array.isArray(a) || !a.every(Number.isFinite)) return; q.k = a[0]; q.s = cl(a[2], 0, 1); q.h = Math.max(0, a[1] + (1 - q.s) * cl((last || d.c) - d.c, 0, .3)); }); });
+HEAR.push(d => { if (net.role !== 'client' || !Array.isArray(d.tr) || !Number.isFinite(d.c)) return; heard = performance.now(); d.tr.forEach((a, i) => { const q = LINES[i]; if (!q || !Array.isArray(a) || a.length < 3 || !a.every(Number.isFinite)) return; q.m = { k: a[0], c: d.c, s: cl(a[2], 0, 1), u: d.c - q.at - a[0] * EVERY - a[1] }; }); });
 
 V3.kildaParts.push({ name: 'strip-trams', build(V) {
-  const { THREE, T, F, GEO, Bag, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), b = V.place('tramline'), S = K.sheet(); V3.stripTrams = LINES;
+  const { THREE, T, F, GEO, RAW, PAINT, GLOW, rn, solid, col } = V, K = more(V), { Bag } = K, b = K.place('tramline'), S = K.sheet(); V3.stripTrams = LINES;
   setInterval(() => { if (V3.KM.X0 !== undefined) run(V.clock); }, 90);                         // so they keep time even when the host's off in Shepparton
   for (const q of LINES) { V.solidFn(() => { run(V.clock); return q.on ? { x: q.nose - q.dir * HALF, z: q.cz, r: HALF } : null; }); V.solidFn(() => { if (!q.on) return null; const a = q.nose - q.dir * HALF, c = q.nose - q.dir * q.len; return { x0: Math.min(a, c), x1: Math.max(a, c), z0: q.z - HALF, z1: q.z + HALF }; }); }
 
@@ -364,9 +380,10 @@ V3.kildaParts.push({ name: 'strip-trams', build(V) {
       s => { const y = -.2; for (const z of [-1, 1]) { const ry = z > 0 ? 0 : PI, at = []; for (const e of [-1, 1]) for (const px of [48, 134]) at.push(e * 5.72 + (z > 0 ? 1 : -1) * (px / 178 - .5) * 6.3); at.push(0); for (const x of at) for (const e of [-1, 1]) s.put(leaf, .69, 2.1, x + e * .345, y + 1.52, z * 1.192, ry, .95); } }); }
 
   // ---------- poles, and the wires: thin, and well up out of the way
-  const wire = new Bag(), PX = [-170, -141, -112, -83, -54, -30, -7.6, 28.4, 49, 72, 108, 138, 168], H = 5.75;
-  for (const x of PX) { for (const z of [7.15, 16.4]) { b.raw.cyl(0x2c3038, x, F, z, .075, 6.9); b.raw.cyl(0x22262c, x, F, z, .15, .5); b.raw.put(GEO.ball, 0x3a3f48, x, F + 6.95, z, .11, .11, .11); if (Math.abs(x) < 122) V.round(x, z, .14); } let u = null; for (let i = 0; i <= 6; i++) { const t = i / 6, c = [x, F + 6.75 - Math.sin(t * PI) * .38, mix(7.15, 16.4, t)]; if (u) wire.bar(0x14121a, u, c, .013, GEO.cyl6); u = c; } for (const z of [10, 13.4]) wire.bar(0x14121a, [x, F + 6.45, z], [x, F + H, z], .012); }
+  const wire = new Bag(), span = new Bag(), cutAt = [], PX = [-170, -141, -112, -83, -54, -30, -7.6, 28.4, 49, 72, 108, 138, 168], H = 5.75;
+  for (const x of PX) { const from = span.p.length; for (const z of [7.15, 16.4]) { b.raw.cyl(0x2c3038, x, F, z, .075, 6.9); b.raw.cyl(0x22262c, x, F, z, .15, .5); b.raw.put(GEO.ball, 0x3a3f48, x, F + 6.95, z, .11, .11, .11); if (Math.abs(x) < 122) V.round(x, z, .14); } let u = null; for (let i = 0; i <= 6; i++) { const t = i / 6, c = [x, F + 6.75 - Math.sin(t * PI) * .38, mix(7.15, 16.4, t)]; if (u) span.bar(0x14121a, u, c, .013, GEO.cyl6); u = c; } for (const z of [10, 13.4]) span.bar(0x14121a, [x, F + 6.45, z], [x, F + H, z], .012); cutAt.push([x, from, span.p.length, false]); }
   for (const z of [10, 13.4]) { wire.bar(0x14121a, [-205, F + H, z], [205, F + H, z], .013); let u = null; for (let i = 0; i < PX.length - 1; i++) for (let j = 0; j <= 6; j++) { const t = j / 6, c = [mix(PX[i], PX[i + 1], t), F + 6.42 - Math.sin(t * PI) * .5, z]; if (u && j) wire.bar(0x14121a, u, c, .009); u = c; } } wire.mesh(RAW, T, false);
+  const whole = new Float32Array(span.p), sm = span.mesh(RAW, T, false); V.tick(() => { const a = sm.geometry.attributes.position, cx = (V3.camPos.x - V.X0) / U, side = Math.abs(Math.sin(V3.yaw)) > .35; for (const q of cutAt) { const off = side && Math.abs(q[0] - cx) < 9; if (off === q[3]) continue; q[3] = off; if (off) a.array.fill(0, q[1], q[2]); else a.array.set(whole.subarray(q[1], q[2]), q[1]); a.needsUpdate = true; } });
 
   // ---------- the stop: a shelter with a seat, a light, a map, and three people who've been here a while
   const sx = -65.9, sz = 6.2, sh = new THREE.Group(); sh.position.set(sx, F, sz); T.add(sh); { const p = new Bag(), s = S.on(sh), FR = 0x24584c;
@@ -383,9 +400,9 @@ V3.kildaParts.push({ name: 'strip-trams', build(V) {
   V.door({ at: [-65.3, 8.15], r: 1.5, label: 'HOP ON: TRAM TO SHEPP', when: () => LINES[0].on && LINES[0].u > LINES[0].t2 && LINES[0].u < LINES[0].t3, go: q => { q.x = 20000 - 57.6 * 44; q.y = 6000 + 9.7 * 44 - 12.6; q.fx = 0; q.fy = 1; } });
 
   // ---------- every frame
-  let tc = null; const NOW = LINES.map(() => ({ h: 0, ph: 0, ding: 0, open: 0, hum: 0 }));
-  V.tick((now, dt, px, pz) => { run(V.clock); const t = V.clock(); if (tc === null || Math.abs(t - tc) > .6) tc = t; else { tc += dt; tc += (t - tc) * Math.min(1, dt * 4); }                 // the clock, with the jumps between messages smoothed out
-    LINES.forEach((q, i) => { const n = NOW[i]; n.h = Math.abs(q.h - n.h) > 6 ? q.h : n.h + (q.h - n.h) * Math.min(1, dt * 9); const u = tc - q.at - q.k * EVERY - n.h, on = q.on && u >= 0 && u < q.end; if (!on) { q.g.visible = false; q.head.i = q.glow.i = 0; n.ph = 0; return; }
+  const NOW = LINES.map(() => ({ u: -99, k: null, ph: 0, ding: 0, open: 0, hum: 0 }));
+  V.tick((now, dt, px, pz) => { run(V.clock);                                                              // where it's drawn: rolls on by itself, and leans towards where it should be, so the jumps between messages don't show
+    LINES.forEach((q, i) => { const n = NOW[i]; if (n.k !== q.k || Math.abs(q.u - n.u) > 1.5) { n.k = q.k; n.u = q.u; } else { n.u += q.s * dt; n.u += (q.u - n.u) * Math.min(1, dt * 5); } const u = n.u, on = q.on && u >= 0 && u < q.end; if (!on) { q.g.visible = false; q.head.i = q.glow.i = 0; n.ph = 0; return; }
       const [d] = along(q, u), nose = q.dir * (d - END), mid = nose - q.dir * q.len / 2, near = Math.max(0, Math.abs(px - mid) - q.len / 2); q.g.visible = near < 112; q.x = nose; q.g.position.x = mid; if (!q.g.visible) { q.head.i = q.glow.i = 0; } else { q.g.position.y = F + Math.sin(d * 1.9) * .006 * Math.min(1, q.v / 3); q.head.x = V.X0 + (nose + q.dir * 2.2) * U; q.glow.x = V.X0 + (mid - q.dir * 1) * U; q.head.i = 1.9; q.glow.i = 1.2; }
       q.hide.x0 = Math.min(nose, nose - q.dir * q.len); q.hide.x1 = Math.max(nose, nose - q.dir * q.len);
       const v = V.hear(cl(px, q.hide.x0, q.hide.x1), q.z, 38), ph = u < q.t1 ? 1 : u < q.t2 ? 2 : u < q.t3 ? 3 : 4, ding = (k = 2) => { if (v <= .02) return; for (let j = 0; j < k; j++) setTimeout(() => { V.tone(.42, q.bell, q.bell * .996, .1 * v, 'sine'); V.tone(.2, q.bell * 2.7, q.bell * 2.69, .035 * v, 'sine'); }, j * 190); };

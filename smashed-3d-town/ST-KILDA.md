@@ -96,7 +96,7 @@ x east, z south (towards the camera and the bay). The ground is y = `F` (-.4). H
 
 | Place | Spot (x0, z0 to x1, z1) | Walk there now | Notes |
 |---|---|---|---|
-| Footpath | -120, 3.6 to 118, 7.5 | yes | lamps every 20 m at z 6.9 (x -100, -80, ... 120) |
+| Footpath | -120, 3.6 to 118, 7.5 | yes | lamps every 20 m at z 6.9 (x -100, -80, ... 120), but none at 60 (the fun park's mouth) and the one at 100 is at 107.6 (clear of Cake Street) |
 | Road and tracks | 7.5 to 16 | yes | tram tracks centred on z 10 and z 13.4 |
 | Promenade | 16 to 22.4 | yes | lamps at z 16.7 (x -110, -90, ...), palms at z 21.3 every 15 m from x -114 |
 | Tram stop | -62, 11 | yes | E goes home. Keep 2 m clear round it |
@@ -157,7 +157,7 @@ Files load in this order: town4, kilda, park, rides, shore, pier, strip, pub, ca
 ## Rules for every builder
 - Only write your own file. Need something changed anywhere else? Message the lead, and carry on with what you can.
 - Nobody but the lead commits, or runs `build.py` (your file isn't a built file, so you don't need it).
-- **Weight.** `node kilda-cost.js` with only your part on and without it: yours should add under 250 calls and 180 thousand triangles to any view (the ground on its own is about 120 and 80). Put things in bags. A new mesh costs about 4 to 10 calls.
+- **Weight.** `node kilda-cost.js` with only your part on and without it: yours should add under 250 calls and 180 thousand triangles to any view (the ground on its own is about 120 and 80). Put things in bags. A new mesh costs about 4 to 10 calls. The toolkit does some of the trimming for you: big bags throw shadows from a rough copy, tiny balls and thin bars get fewer sides, and `place(...).done()` cuts a big place into 22 m squares so what's off the screen isn't drawn. So use `V.place` for anything big and still, and leave `castShadow` alone.
 - Nothing flashes more than 3 times a second. No new lights. No real names, logos, beers or artwork.
 - It has to look right from the front, from behind, along the street both ways, and work with a thumb on a phone.
 
@@ -179,3 +179,4 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Cake Street's west shops are 5.7 m deep, not 10: the first table overlapped them with the fun park.
 - Turned round to the bay, the camera looks down only .09 (was .15), so the sunset fills the top third.
 - `ONLY=` is now set before the page loads. Before that it often built every part anyway, so one part's fault showed up in everyone's pictures.
+- Weight is handled in the toolkit (`slim` in kilda.js), not place by place. Before it, 11 of 17 views were over the limit (the park gate was 1.25 million triangles). After it, all 19 views measured were inside, the park gate the heaviest at 604 calls and 594 thousand.
