@@ -180,3 +180,11 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Turned round to the bay, the camera looks down only .09 (was .15), so the sunset fills the top third.
 - `ONLY=` is now set before the page loads. Before that it often built every part anyway, so one part's fault showed up in everyone's pictures.
 - Weight is handled in the toolkit (`slim` in kilda.js), not place by place. Before it, 11 of 17 views were over the limit (the park gate was 1.25 million triangles). After it, all 19 views measured were inside, the park gate the heaviest at 604 calls and 594 thousand.
+- The real photos couldn't be opened from this machine: its network settings block Wikipedia, Wikimedia and the other photo sites tried. Places were built from written descriptions, map data and search summaries. Comparing with real photos is still to do.
+
+## Still to fix (lead's list for joining up)
+- A date palm trunk hides Jared at (-90, 18) looking at the bay, and a promenade palm trunk at (20, 38).
+- The dark blocks standing in for the town behind look like holes in the skyline near the clock tower.
+- From mid-beach looking west, the baths are a flat purple shape in the haze.
+- The baths' own footpath should say THE SALTY DOME.
+- The pub terrace's festoon lights hang right in front of Jared at (-42, 18) looking at the bay.
