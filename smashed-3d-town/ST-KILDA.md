@@ -198,3 +198,5 @@ Three tests run at once on this machine and the rest queue, so ask for several p
 - Lamp posts stand right in front of Jared at (10,12), (-100,5.4), in the gardens and along the pier. Make any thin post between him and the camera fade.
 - Upright phone: PALAVER runs off both edges of the screen. The big place name covers the clock face and part of the PALAVER sign up close for the few seconds it shows.
 - Chips game writing is small on an upright phone. The telescope hasn't been tried as the second player.
+- A very sharp player beats Nanna Vera 94 times in 100 at $1000 a go. Once you've beaten someone they should be too full for a while.
+- When the parked tram on Cake Street sinks out of the way it leaves a flat pale slab. Trees cover part of some shop signs side on (SALAMI TACTICS). The contest writing is small on an upright phone.
