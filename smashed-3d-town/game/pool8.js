@@ -51,7 +51,7 @@ P.left = t => { if (!G || G.t !== t) return 0; const gr = G.grp[G.who]; return G
 P.ended = (t, q) => { if (!G || G.t !== t || G.over) return !!(G && G.t === t); const me = G.who, him = 1 - me, gr = G.grp[me], j = judge(q, gr, q.left, G.brk), nm = G.foe.n; G.brk = false; G.last = { me, ...j };
   if (j.rack) { Q.rack(t); G.brk = true; G.ai = null; Q.say("Black off the break! Rack 'em again.", 3); return true; } if (j.win) { finish(me); return true; } if (j.lose) { G.why = j.foul && !(G.grp[me] && !q.left) ? 'sank the black' : 'sank the black early'; if (G.grp[me] && !q.left) G.why = 'fouled on the black'; finish(him); return true; }
   G.got[me] += j.n;
-  if (!gr && !j.foul) { const k = [...new Set(q.pots.map(type))]; if (k.length === 1) { G.grp[me] = k[0]; G.grp[him] = k[0] === 'b' ? 's' : 'b'; G.got = [0, 0]; G.got[me] = q.pots.length; G.new = 3.2; if (me) chat('pot', .6); return true; } }
+  if (!gr && !j.foul) { const k = [...new Set(q.pots.map(type))]; if (k.length === 1) { G.grp[me] = k[0]; G.grp[him] = k[0] === 'b' ? 's' : 'b'; G.got = [0, 0]; G.got[me] = q.pots.length; G.new = 3.2; G.ai = null; if (me) chat('pot', .6); return true; } }
   if (j.foul) { if (me) chat('foul'); turn(him, 2); G.place = q.off; Q.say(j.foul + '. Two shots to ' + (him ? nm : 'you') + '.', 2.8); }
   else if (j.keep) { G.ai = null; if (me) chat('pot', .4); else if (Math.random() < .3) chat('you'); if (gr && !left(t, gr)) Q.say(me ? nm + "'S ON THE BLACK" : "YOU'RE ON THE BLACK!", 2.4); else if (j.n > 1) Q.say(j.n + ' in one shot!'); }
   else { if (me) chat('miss', .5); if (--G.shots > 0) { G.ai = null; Q.say(me ? '' : 'One more shot', 1.6); } else turn(him, 1); } return true; };

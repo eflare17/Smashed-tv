@@ -112,6 +112,8 @@ addEventListener('wheel', e => { if (P.t && e.target && e.target.id === 'game') 
 addEventListener('keydown', e => { if (!P.t || (e.target.closest && e.target.closest('input, select, textarea'))) return; const k = e.key.toLowerCase(); if (k === 'tab' || k === 'f5' || k === 'x' || k === 'shift' || e.ctrlKey || e.metaKey) return; e.stopImmediatePropagation(); e.preventDefault();
   if (k === 'escape' && P.wind) { P.wind = false; P.power = 0; } else if (k === 'e' || k === 'escape') { if (!e.repeat) V3.poolTry(); } else if (k === 'r') { if (!e.repeat && !(P.busy && P.busy(P.t))) rack(P.t); } else if (P.key && P.key(k, e)) { } else if (k === ' ' || k === 'f') { if (!e.repeat) { if (rolling(P.t) || (P.theirs && P.theirs())) P.ff = true; else windUp('key'); } } else if (k === 'a' || k === 'arrowleft' || k === 'd' || k === 'arrowright') nudge((k === 'a' || k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? .002 : .015)); }, true);
 addEventListener('keyup', e => { if (P.t && (e.key === ' ' || e.key.toLowerCase() === 'f')) { P.ff = false; if (P.mode === 'key') shoot(); } }, true);
+// clicked away with the cue drawn back, or a key down: let go of it, or you'd come back unable to aim
+addEventListener('blur', () => { P.ptr = null; P.ff = false; P.grab = ''; if (P.wind && P.mode !== 'ai') { P.wind = false; P.power = 0; } });
 P.kit = { R, HX, HZ, POCK, FELT, COL, TABLES, MU, SX, SY, rack, physics, rolling, say, setA, getA, wrap, SPEED, mx, mz, hush: v => { quiet = v; }, at: (t, x, z) => V3.projW(X0() + (t.cx + x) * 2.2, (.3 + FELT + R) * 2.2, Z0() + (t.cz + z) * 2.2), pick: q => { const g = V3.pickAt && V3.pickAt(q.x, q.y, (FELT + R + .3) * MU); return g && { x: mx(g.x) - P.t.cx, z: (g.y - SY) / MU - P.t.cz }; } };
 
 // ---------- building it, once the lobby's up

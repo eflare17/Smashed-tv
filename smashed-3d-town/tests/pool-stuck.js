@@ -1,0 +1,7 @@
+// the local sinks the first ball, so they stay on: they've got to take another shot, or it's their go for ever and you can't aim
+(async()=>{const h=await require('./common').start();let bad=0;const ok=(n,v,x)=>{if(!v)bad++;console.log(v?'PASS':'FAIL',n,x===undefined?'':JSON.stringify(x))};const p=await h.open({viewport:{width:640,height:360}},'PS');await p.evaluate(()=>{V3.chk=1e12;V3.scale=.12;V3.size()});await p.waitForFunction(()=>V3.streetReady,null,{timeout:90000});
+await p.evaluate(()=>{const q=world.players[0];q.x=20000-62*44;q.y=6000-1*44;q.coins=2500});await p.waitForTimeout(1200);await p.evaluate(()=>{V3.poolTry()});await p.waitForTimeout(500);
+await p.evaluate(()=>{const P=V3.pool,L=P.lab;L.begin(L.LOC[0],L.LOC[0].stakes[0],1);const G=L.game();G.brk=false;G.ai={ph:'gone',t:0};P.t.balls[1].sunk=true;P.ended(P.t,{n:1,off:false,first:P.t.balls[1].n,pots:[P.t.balls[1].n],left:7})});
+ok('still their go after the first ball',await p.evaluate(()=>V3.pool.lab.game().who===1));ok('and they take it',await p.waitForFunction(()=>V3.pool.t.balls.some(b=>b.vx||b.vz),null,{timeout:25000}).then(()=>true,()=>false));
+await p.evaluate(()=>{const P=V3.pool,L=P.lab;L.begin(L.LOC[0],L.LOC[0].stakes[0],0);P.wind=true;P.mode='key';P.ptr=5;dispatchEvent(new Event('blur'))});await p.waitForTimeout(300);ok('clicking away from the game lets go of the cue',await p.evaluate(()=>!V3.pool.wind&&V3.pool.ptr===null));
+await h.stop();console.log(bad?'FAILED':'ALL PASS');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.slice(0,200));process.exit(1)});
