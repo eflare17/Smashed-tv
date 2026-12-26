@@ -382,6 +382,7 @@ api.end=w=>{closeCell();api.turnBack();api.lift=0;api.tall=1;ctx=HUD;const now=t
  else if(place!=='arena')api.streetTick(place,tgt,LT,now,dt);
  else{const k=1+.12*Math.sin(now*2.2)+(w.over?-.6:0);P.strip.color.setRGB(2.6*k,.12*k,.09*k);for(let i=0;i<4;i++)pts[i].intensity=pts[i].userData.i*k}
  for(let i=0;i<2;i++){flash[i].intensity=FLS[i];FLS[i]*=Math.exp(-dt*22);if(FLS[i]<.02)FLS[i]=0}
+ dust.visible=full&&!OUT(place);   // floating dust is for indoors: outside it's just specks on the picture
  dust.position.y=Math.sin(now*.15)*.5;if(place==='lobby'||place==='arena')dust.position.x=Math.sin(now*.1)*.6;
  dip=Math.max(0,dip-dt*2.6);mF.uniforms.dk.value=dip*dip*(3-2*dip);if(api.townHud)api.townHud(HUD);if(api.tripHud)api.tripHud(HUD);if(api.pool&&api.pool.t)api.poolHud(HUD);if(api.kildaHud&&place[0]==='k')api.kildaHud(HUD);
  render();
